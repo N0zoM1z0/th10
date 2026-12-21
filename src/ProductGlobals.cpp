@@ -252,6 +252,8 @@ int g_FrontEndStageShortcut = 0;
 #pragma data_seg()
 
 unsigned char g_TextRenderBuffer_storage[0x124] = { 0 };
+// Retail 0x497D40: 64-byte buffer for one decoded dialogue/ending text line.
+unsigned char g_GuiDecodedMessageText[0x40];
 ScriptViewerWorkerView g_MainScanWorker;
 float g_EnemyWorldMatrix_storage[16] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
 
