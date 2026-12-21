@@ -152,7 +152,10 @@ struct FrontEndStageRecordEntry {
     const char *logoAnmPath;
     unsigned int tail[3];
 };
-FrontEndStageRecordEntry g_FrontEndStageRecords_storage[8] = {
+// Retail 0x474788: eight contiguous 0x30-byte records. Entry 7 (Extra) is the
+// separately named default score-format record that follows; FrontEnd also
+// indexes record 8, which lands on g_PbgFileOpenModes as in the target.
+FrontEndStageRecordEntry g_FrontEndStageRecords_storage[7] = {
     { 0, "stage00.std", "stgenm00.anm", "stage00.ecl", "bgm/th10_00.wav", "bgm/th10_01.wav", "st01_00.msg", "st01_00.msg", "st01logo.anm", { 0x0u, 0x0u, 0x0u } },
     { 1, "stage01.std", "stgenm01.anm", "stage01.ecl", "bgm/th10_00.wav", "bgm/th10_01.wav", "st01_00.msg", "st01_01.msg", "st01logo.anm", { 0x1u, 0x2u, 0x0u } },
     { 2, "stage02.std", "stgenm02.anm", "stage02.ecl", "bgm/th10_03.wav", "bgm/th10_04.wav", "st02_00.msg", "st02_01.msg", "st02logo.anm", { 0x3u, 0x4u, 0x0u } },
