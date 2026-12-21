@@ -18,6 +18,46 @@ It tracks target identity, candidate boundaries, origin, source presence,
 codegen exactness, native-product closure, runtime semantics, and portability as
 separate facts.
 
+## Play on Windows
+
+The whole-program product build runs on Windows with the data files from your
+own Japanese TH10 v1.00a installation. Build it from WSL with the pinned
+VC7.1 SP1 toolchain:
+
+```bash
+scripts/repo-python scripts/verify-target.py
+scripts/repo-python scripts/build.py --fresh
+```
+
+Stage `build/windows-i386/th10.exe` in a writable Windows folder next to the
+stock `th10.dat` and `thbgm.dat` (on the same NTFS volume they can be
+hard-linked), together with the two command files and the practice launcher:
+
+```bash
+original='/mnt/c/Games/TH10-original'
+game='/mnt/c/Games/th10-reconstruct'
+mkdir -p "$game"
+ln -- "$original"/{th10.dat,thbgm.dat} "$game/" 2>/dev/null || cp -- "$original"/{th10.dat,thbgm.dat} "$game/"
+cp -- build/windows-i386/th10.exe "$game/th10-reconstructed.exe"
+cp -- scripts/windows/'Play TH10.cmd' scripts/windows/'Practice TH10.cmd' "$game/"
+```
+
+- **`Play TH10.cmd`** runs the reconstruction with the original rules.
+- **`Practice TH10.cmd`** starts it through `th10-practice.exe`, which verifies
+  the adjacent executable's SHA-256 and returns early from
+  `PlayerHandleCollisionHit`, so bullets, lasers and enemy contact never hit
+  the player. The executable on disk is not modified. Replays recorded with
+  it only stay in sync when played back through the practice launcher.
+
+The launcher source ([scripts/windows/practice-launcher.cpp](scripts/windows/practice-launcher.cpp))
+pins one reviewed build. After a new link, update its SHA-256, the function
+address from `th10.map` and the expected entry bytes, then build it with the
+pinned compiler: `cl /nologo /MT /O1 practice-launcher.cpp advapi32.lib /link /SUBSYSTEM:CONSOLE /OUT:th10-practice.exe`.
+`th10-practice.exe --check` verifies the adjacent build without starting it.
+
+Gameplay is checked against retail by playing public replays on both
+executables and comparing every frame; see [docs/REPLAY_TESTING.md](docs/REPLAY_TESTING.md).
+
 ## Exact target
 
 Supply your own legal copy at the ignored path `resources/th10.exe`.
