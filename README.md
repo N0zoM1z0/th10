@@ -1,6 +1,32 @@
 # 東方風神録 ～ Mountain of Faith
 
+> [!NOTE]
+> The [Windows x86 reconstruction preview](https://github.com/N0zoM1z0/th10/releases)
+> uses data files from your own Japanese TH10 v1.00a installation.
+> [Play on Windows](#play-on-windows) covers both the preview release and source builds.
+> The playthrough below uses the player invincibility practice launcher
+> (`Practice TH10.cmd`).
+
 Agent workflow: follow the highest-priority requirements in [AGENTS.md](AGENTS.md). Use affected exact checks and searchable Markdown knowledge; ordinary notes do not require full CI or replay.
+
+A function-by-function C++ reconstruction of the original Japanese **Touhou 10:
+Mountain of Faith** v1.00a executable, rebuilt with the original VC7.1 SP1
+compiler (`13.10.6030`, whole-program `/GL` + `/LTCG`). A function counts as
+exact only when its complete comparison extent — code bytes, switch tables,
+literal data, and all relocations — cold-builds byte-identical to the original.
+
+<!--
+  YouTube playthrough: replace VIDEO_ID and the caption, then remove this comment.
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=VIDEO_ID">
+    <img src="https://i.ytimg.com/vi/VIDEO_ID/maxresdefault.jpg" width="640" alt="Watch the TH10 reconstruction playthrough on YouTube">
+  </a>
+</p>
+
+[▶ Watch on YouTube](https://youtu.be/VIDEO_ID) · CHARACTER · Full game (Stages 1–6) · DIFFICULTY · Player invincibility practice launcher enabled
+-->
+
+<p align="center"><em>▶ YouTube playthrough — coming soon</em></p>
 
 <p align="center">
   <img
@@ -13,54 +39,142 @@ Agent workflow: follow the highest-priority requirements in [AGENTS.md](AGENTS.m
   <img src="resources/progress.svg" alt="TH10 reconstruction progress">
 </p>
 
-This project reconstructs the original Japanese TH10 version 1.00a executable.
-It tracks target identity, candidate boundaries, origin, source presence,
-codegen exactness, native-product closure, runtime semantics, and portability as
-separate facts.
-
 ## Play on Windows
 
-The whole-program product build runs on Windows with the data files from your
-own Japanese TH10 v1.00a installation. Build it from WSL with the pinned
-VC7.1 SP1 toolchain:
+### Run the preview
 
-```bash
-scripts/repo-python scripts/verify-target.py
-scripts/repo-python scripts/build.py --fresh
+Download the Windows x86 ZIP from
+[Releases](https://github.com/N0zoM1z0/th10/releases) and extract it to a
+writable folder, such as `C:\Games\th10-reconstruct`. Copy `th10.dat` and
+`thbgm.dat` from your Japanese v1.00a installation into that folder (on the
+same NTFS volume, you can hard-link them instead of copying).
+
+- Run **`Play TH10.cmd`** for normal gameplay with the original rules.
+- Run **`Practice TH10.cmd`** to start via `th10-practice.exe` with player
+  invincibility enabled: bullets, lasers, and enemy contact never hit the
+  player. The launcher patches only the running process; the executable on
+  disk is unchanged. Replays recorded this way stay in sync only when played
+  back through the practice launcher, so use `Play TH10.cmd` for replays you
+  want to share.
+
+Keep `th10.cfg`, `scoreth10.dat`, and `replay/` when updating an existing
+folder. To verify the downloaded archive, open PowerShell in the download
+folder and compare the hash with `SHA256SUMS.txt`:
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\th10-reconstruction-preview-windows-x86-2026.12.21.zip
 ```
 
-Stage `build/windows-i386/th10.exe` in a writable Windows folder next to the
-stock `th10.dat` and `thbgm.dat` (on the same NTFS volume they can be
-hard-linked), together with the two command files and the practice launcher:
+You can also verify the adjacent playable binary before launching practice mode
+with `.\th10-practice.exe --check`.
+
+### Build from source
+
+#### 1. Prepare the Japanese v1.00a game
+
+Install the Japanese full version of TH10 v1.00a (patched and Steam
+executables have different digests). The commands below use
+`C:\Games\TH10-original` as the example path.
+
+| File | Used for |
+| --- | --- |
+| `th10.exe` | Original Japanese v1.00a executable, for target verification and exact comparisons. The product build does not read it; its resources are compiled from [src/th10.rc](src/th10.rc). |
+| `th10.dat` | Game resources for the playable build. |
+| `thbgm.dat` | Music archive for the playable build. |
+
+#### 2. Set up the build environment
+
+Build in an x86-64 Ubuntu 24.04 WSL 2 terminal and run the result directly on
+Windows. Keep the clone inside the WSL filesystem (for example under `~/src`).
+If WSL is new to your machine, install Ubuntu 24.04 from an administrator
+PowerShell and restart if prompted
+([Microsoft WSL setup](https://learn.microsoft.com/en-us/windows/wsl/install)):
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+In Ubuntu, install Git, Python 3, Xvfb, and 32-bit-capable Wine, then clone
+this repository:
+
+```bash
+sudo dpkg --add-architecture i386
+sudo apt update
+sudo apt install git python3 xvfb wine wine32:i386
+
+mkdir -p ~/src
+cd ~/src
+git clone https://github.com/N0zoM1z0/th10.git
+cd th10
+```
+
+Provide VC7.1 SP1 (`13.10.6030`) and its Win32 Platform SDK files using the
+pinned revision in [config/tools.lock.toml](config/tools.lock.toml):
+
+```bash
+git clone https://github.com/archaic-msvc/msvc710_sp1.git .tools/msvc710-sp1
+git -C .tools/msvc710-sp1 checkout --detach cf62606064633dd8441aa2feffe34792099cc366
+```
+
+Attach the shared Wine launcher using
+[the one-time standalone Wine setup](docs/SHARED_TOOLS.md#wine-setup-for-a-standalone-build).
+An existing Factory-provisioned checkout can use its configured Wine prefix.
+
+#### 3. Verify the target and build
+
+Run these commands from the checkout in WSL. Adjust the original path to match
+your installation:
 
 ```bash
 original='/mnt/c/Games/TH10-original'
-game='/mnt/c/Games/th10-reconstruct'
-mkdir -p "$game"
-ln -- "$original"/{th10.dat,thbgm.dat} "$game/" 2>/dev/null || cp -- "$original"/{th10.dat,thbgm.dat} "$game/"
-cp -- build/windows-i386/th10.exe "$game/th10-reconstructed.exe"
-cp -- scripts/windows/'Play TH10.cmd' scripts/windows/'Practice TH10.cmd' "$game/"
+cp -- "$original/th10.exe" resources/th10.exe
+scripts/repo-python scripts/verify-target.py
+scripts/repo-python scripts/verify-toolchain.py --check
+scripts/repo-python scripts/build.py --fresh
 ```
 
-- **`Play TH10.cmd`** runs the reconstruction with the original rules.
-- **`Practice TH10.cmd`** starts it through `th10-practice.exe`, which verifies
-  the adjacent executable's SHA-256 and returns early from
-  `PlayerHandleCollisionHit`, so bullets, lasers and enemy contact never hit
-  the player. The executable on disk is not modified. Replays recorded with
-  it only stay in sync when played back through the practice launcher.
+This builds `build/windows-i386/th10.exe` with its `.map` and `.pdb`. All
+global `.rdata`, `.data`, and `.bss` storage is compiled natively from C++
+([src/ProductStrings.cpp](src/ProductStrings.cpp),
+[src/ProductGlobals.cpp](src/ProductGlobals.cpp)) plus the zero-initialized
+layout in [src/ProductBssLayout.asm](src/ProductBssLayout.asm). To also run
+the position-independence checks (`th10.exe` against the reverse-ordered
+`th10-reordered.exe` at base `0x00500000`), see
+[Position independence](docs/POSITION_INDEPENDENCE.md).
 
-The launcher source ([scripts/windows/practice-launcher.cpp](scripts/windows/practice-launcher.cpp))
-pins one reviewed build. After a new link, update its SHA-256, the function
-address from `th10.map` and the expected entry bytes, then build it with the
-pinned compiler: `cl /nologo /MT /O1 practice-launcher.cpp advapi32.lib /link /SUBSYSTEM:CONSOLE /OUT:th10-practice.exe`.
-`th10-practice.exe --check` verifies the adjacent build without starting it.
+#### 4. Stage the executable and start the game
 
-Gameplay is checked against retail by playing public replays on both
-executables and comparing every frame; see [docs/REPLAY_TESTING.md](docs/REPLAY_TESTING.md).
+From the same WSL terminal, copy the data files, playable binary, and command
+files into a separate writable Windows folder. Keep `th10.cfg`,
+`scoreth10.dat`, and `replay/` when updating an existing folder:
+
+```bash
+game='/mnt/c/Games/th10-reconstruct'
+mkdir -p "$game"
+cp -- "$original"/{th10.dat,thbgm.dat} "$game/"
+cp -- build/windows-i386/th10.exe "$game/th10-reconstructed.exe"
+cp -- "scripts/windows/Play TH10.cmd" "scripts/windows/Practice TH10.cmd" "$game/"
+```
+
+Open the folder in Windows Explorer and run `Play TH10.cmd` (or run
+`.\th10-reconstructed.exe` from PowerShell). On first start the game asks for
+fullscreen or windowed mode.
+
+The optional practice launcher
+([scripts/windows/practice-launcher.cpp](scripts/windows/practice-launcher.cpp))
+pins a reviewed executable's SHA-256, the `PlayerHandleCollisionHit` address
+from `th10.map`, and its entry bytes. Each link writes a new PE timestamp, so
+update the pin after rebuilding. See
+[Windows playtesting](docs/RE_HANDOFF.md#windows-playtesting-and-replay-validation)
+for the VC7.1 compile command and replay checks.
 
 ## Exact target
 
-Supply your own legal copy at the ignored path `resources/th10.exe`.
+Place your own legal copy at the ignored canonical path `resources/th10.exe`.
+Repository tools use that path by default (`TH10_TARGET_PATH` is only for
+deliberate local overrides). Original executables, game data, analysis
+databases, decompiler output, and downloaded tools are private and never
+committed.
 
 | Property | Required value |
 | --- | --- |
@@ -72,117 +186,139 @@ Supply your own legal copy at the ignored path `resources/th10.exe`.
 | Entry point | `0x004537DC` |
 
 The pinned [thcrap version database](https://github.com/thpatch/thcrap-tsa/blob/f08b582ce57bce800955dd371fc9a68dbad5b324/base_tsa/versions.js)
-classifies this exact SHA-256 as `th10`, `v1.00a`, `(original)`; patched
-and Steam executables have different digests.
+classifies this exact SHA-256 as `th10`, `v1.00a`, `(original)`.
+
+## Status and checks
+
+Live ledger-derived counts and exact bytes are in
+[docs/PROGRESS.md](docs/PROGRESS.md):
+
+- **Exact codegen:** all `751 / 751` confirmed authored functions
+  (`276,152` bytes) pass cold VC7.1 SP1 comparison, within `1,668` canonical
+  exact units (`346,549` bytes). Another `561` reviewed functions have
+  indeterminate origin (compiler-generated versus source-written).
+- **Native data & position independence:** the normal link at `0x00400000`
+  and the reverse-ordered link at `0x00500000` keep shared-alias storage,
+  struct-interior offsets, and the verified `.reloc` pointer contracts intact
+  ([details](docs/POSITION_INDEPENDENCE.md)).
+- **Runtime parity:** the product build matches retail on every gameplay
+  frame of 13 public replays covering all six shot types, Easy through Lunatic,
+  and Extra, played through every stage under Wine
+  ([REPLAY_TESTING.md](docs/REPLAY_TESTING.md) ·
+  [results](docs/KNOWLEDGE_BASE.md#windows-product-runtime-validation-2026-12-21)).
+  Remaining product work, such as replay saving and score-file round trips,
+  is tracked in [docs/RE_HANDOFF.md](docs/RE_HANDOFF.md).
+
+Read-only preflight and CI checks:
 
 ```bash
 scripts/repo-python scripts/verify-target.py
 scripts/repo-python scripts/validate-tracking.py --require-target
 scripts/repo-python scripts/report-reconstruction-status.py
+scripts/repo-python scripts/ci.py            # fast syntax and whitespace checks
 ```
 
-Original executables, game data, Ghidra projects, decompiler output, and
-downloaded tools are private and never committed.
+Exact work replays only new or affected units, for example
+`scripts/repo-python scripts/replay-exact-units.py --unit ecl-vm-start-subroutine --json`.
 
-## Current status
+## Documentation map
 
-[PROGRESS.md](docs/PROGRESS.md) is generated from the ledgers and is the count
-authority. Every tracked boundary has been reviewed, and some functions still
-have indeterminate origin. Exact coverage refers to the currently classified
-authored code. The Windows i386 product, runtime semantics and portability
-remain open.
+- [AGENTS.md](AGENTS.md) — session, evidence, retention, and checkpoint rules.
+- [docs/RE_HANDOFF.md](docs/RE_HANDOFF.md) — active restart guide, product and PI build commands, Windows playtesting, and replay validation.
+- [docs/SOURCE_MAP.md](docs/SOURCE_MAP.md) — subsystem file map (`126` `.cpp` carriers) and the VC7.1 `/GL` + non-`/GL` build graph.
+- [docs/SEMANTIC_INDEX.md](docs/SEMANTIC_INDEX.md), [docs/ANM_RESOURCE_INDEX.md](docs/ANM_RESOURCE_INDEX.md), and [docs/SOUND_RESOURCE_INDEX.md](docs/SOUND_RESOURCE_INDEX.md) — subsystem declarations, recovered protocols, and ID namespaces.
+- [docs/SEMANTIC_RECONSTRUCTION.md](docs/SEMANTIC_RECONSTRUCTION.md) and [docs/SEMANTIC_HISTORY.md](docs/SEMANTIC_HISTORY.md) — semantic/readability policy and batch records.
+- [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md) — verified TH10 findings, compiler notes, and failed approaches.
+- [docs/RE_WORKFLOW.md](docs/RE_WORKFLOW.md) and [docs/ORACLES.md](docs/ORACLES.md) — bounded reconstruction loop and acceptance policy.
+- [docs/POSITION_INDEPENDENCE.md](docs/POSITION_INDEPENDENCE.md) and [docs/REPLAY_TESTING.md](docs/REPLAY_TESTING.md) — relocatable layout checks and frame-by-frame replay comparison.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TOOLS.md](docs/TOOLS.md), and [docs/SHARED_TOOLS.md](docs/SHARED_TOOLS.md) — observed layout, Ghidra runner, and standalone Wine setup.
+- [docs/RE_ARTIFACTS.md](docs/RE_ARTIFACTS.md) — private inputs, retained contexts, and cleanup policy.
+- [docs/PROGRESS.md](docs/PROGRESS.md) — generated ledger totals (`scripts/progress.py`).
+- [config/match-units.toml](config/match-units.toml), [config/matches.csv](config/matches.csv), [config/frontiers.toml](config/frontiers.toml), and [config/build.toml](config/build.toml) — canonical build and exactness manifests.
 
-A new agent reads [AGENTS.md](AGENTS.md), then [the current handoff](docs/RE_HANDOFF.md)
-for owner priorities, then the selected owner's source and ledger rows.
-[KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md) holds durable TH10 findings and
-[RE_ARTIFACTS.md](docs/RE_ARTIFACTS.md) covers private inputs, retained
-contexts and cleanup.
+## Contribute
 
-Use `scripts/repo-python`; it enforces the locked Capstone package. Verify the
-private target before target work. Check toolchain declarations and run the
-execution smoke on setup, toolchain changes or a compiler/Wine problem.
-The pinned VC7.1 SP1 candidate reports compiler/linker build6030. Original
-production partitions, flags, libraries, resources and link order remain open.
+This reconstruction was built with AI coding agents. There is still room to
+improve runtime testing, recovered semantics, and future portability.
+Contributions and feedback are welcome:
 
-```bash
-scripts/repo-python scripts/verify-target.py
-scripts/repo-python scripts/verify-toolchain.py --check
-scripts/repo-python scripts/ci.py
-```
-
-Default CI checks changed Python/JSON/TOML/CSV/Shell syntax and whitespace,
-including staged changes. It uses only Python 3.11+ and Git. Regenerate progress with
-`scripts/repo-python scripts/progress.py` when ledger inputs change. Historical
-host fixtures, failure/lifecycle simulations, sanitizer sweeps and mutation
-reports are not current gates. Run the affected comparator self-tests
-directly when changing comparison infrastructure. The diagnostic ratchet
-`scripts/check-frontier.py` reads nonexact baselines in `config/frontiers.toml`.
-
-Exact work compares complete native owners, every relocation/resolved field,
-fixed local destinations, actual ABI and required callee bindings. Select only
-new/affected exact owners, for example:
-
-```bash
-scripts/repo-python scripts/replay-exact-units.py \
-  --unit hint-frame-update --unit hint-update-callback --json
-```
-
-Selected units with the same complete recipe share one cold artifact. Source
-or header sharing alone does not require replaying every consumer. Omitting
-selectors rebuilds the historical cohort and is inappropriate for ordinary
-bounded work. Matching size or a structural candidate grants no exact credit.
-
-Linked-PE acceptance binds the complete PDB contribution, PE/map/PDB identities
-and exhaustive field manifest to the original target. Its incomplete harness
-is not a runnable reconstructed product. See [ORACLES.md](docs/ORACLES.md),
-[RE_WORKFLOW.md](docs/RE_WORKFLOW.md) and [TOOLS.md](docs/TOOLS.md).
-
-Keep required private inputs and current comparison contexts as described in
-[RE_ARTIFACTS.md](docs/RE_ARTIFACTS.md). Historical archives, duplicate snapshots
-and old reports can be deleted after recording useful findings.
-
-## Required phase order
-
-1. Reconcile authored boundaries and recover exact historical-toolchain units.
-2. Close and exercise the faithful Windows i386 product, including data owners,
-   initializers, resources, libraries, and runtime scenarios.
-3. Perform semantic reconstruction using both the original target and the
-   reconstructed native i386 product as runtime Oracles.
-4. Start portability only after the native semantic baseline is trustworthy.
-
-## Maintainer Navigation
-
-- [Semantic reconstruction rules](docs/SEMANTIC_RECONSTRUCTION.md) — evidence boundary, bounded batch workflow, and dual-oracle acceptance.
-- [Semantic subsystem index](docs/SEMANTIC_INDEX.md) — subsystem-to-source index across `src/`.
-- [Source ownership and build map](docs/SOURCE_MAP.md) — VC7.1 `/GL` + non-`/GL` build graph and per-subsystem validation entries.
-- [Semantic batch history](docs/SEMANTIC_HISTORY.md) — reproducible batch records with exact unit results and open items.
-- [ANM resource index](docs/ANM_RESOURCE_INDEX.md) & [Sound resource index](docs/SOUND_RESOURCE_INDEX.md) — separated integer ID namespaces.
-- [Position independence and data layout](docs/POSITION_INDEPENDENCE.md) — relocatable storage, shared-alias contracts, and reordered-link verification.
-- [Current reconstruction handoff](docs/RE_HANDOFF.md) — active branch status, commands, and next work.
-
-## Project map
-
-- [`AGENTS.md`](AGENTS.md) — mandatory session and evidence rules.
-- [`config/target.toml`](config/target.toml) — target and observed PE facts.
-- [`config/build.toml`](config/build.toml) — explicit open whole-build graph.
-- [`config/tools.lock.toml`](config/tools.lock.toml) — compiler, linker,
-  frontend, optimizer, resource-tool, linked-code decoder, and headless-Wine
-  lock.
-- [`docs/RE_WORKFLOW.md`](docs/RE_WORKFLOW.md) — reconstruction loop and gates.
-- [`docs/ORACLES.md`](docs/ORACLES.md) — claim-specific falsification rules.
-- [`docs/RE_HANDOFF.md`](docs/RE_HANDOFF.md) — current owners, retained comparisons and resume commands.
-- [`docs/RE_ARTIFACTS.md`](docs/RE_ARTIFACTS.md) — required private inputs, current unresolved contexts, and cleanup policy.
-- [`docs/KNOWLEDGE_BASE.md`](docs/KNOWLEDGE_BASE.md) — TH10-only knowledge.
+- **Testing and bug reports.** Try different shot types, difficulties, Extra,
+  stage practice, replay saving, and score/config flows.
+  [Report bugs](https://github.com/N0zoM1z0/th10/issues/new) with your release
+  or commit, OS, reproduction steps, and expected versus actual behavior
+  (replays or screenshots help).
+- **Replays.** Run [the replay suite](docs/REPLAY_TESTING.md) on more public
+  replays, or contribute replays that desynchronize from retail.
+- **Semantics and readable code.** Improve remaining field/helper names, types,
+  and comments while keeping affected exact units and PI layout checks green.
+- **Product closure.** Replace the remaining product bridge placeholders (such
+  as `EnemyCreateCancelVm` in [src/ProductBridge.cpp](src/ProductBridge.cpp))
+  and compare replay files and `scoreth10.dat` written by both executables.
 
 ## Credits
 
-Thank you to levzzz and the contributors to
-[th10-decomp](https://github.com/levzzz5154/th10-decomp) for sharing their
-TH10 reconstruction and research. Their MSVC sources and recovery notes have
-informed source structure, control-flow hypotheses and compiler analysis here.
+### Original game
+
+**ZUN / 上海アリス幻樂団 (Team Shanghai Alice)** created Touhou Project and
+the original *Mountain of Faith* (TH10) game, characters, artwork, and music
+([Team Shanghai Alice](https://www16.big.or.jp/~zun/)). The original game
+files and assets belong to their creator.
+
+### Reconstruction, references, and testing
+
+- **N0zoM1z0** maintains the reconstruction and supplied the Japanese v1.00a
+  reference installation and Windows playtesting. AI coding agents assisted
+  with source recovery, tooling, and verification
+  ([repository history](https://github.com/N0zoM1z0/th10/commits/main/)).
+- **levzzz and the [th10-decomp](https://github.com/levzzz5154/th10-decomp)
+  contributors** shared their TH10 reconstruction and research. Their MSVC
+  sources and recovery notes informed source structure, control-flow
+  hypotheses, and compiler analysis; adapted portions keep their
+  [MIT notice](docs/licenses/th10-decomp-MIT.txt).
+- **nmlgc and the ReC98 contributors** provided the position-independence
+  definition used here. **TH08**, **TH09**, **TH075**, **TH04**, and **TH095**
+  supplied whole-function matching, the replay pacing approach,
+  semantic/readability standards, VC7.1 comparison tooling, and documentation
+  templates
+  ([ReC98](https://github.com/nmlgc/ReC98) ·
+  [TH08](https://github.com/N0zoM1z0/th08) ·
+  [TH09](https://github.com/N0zoM1z0/th09) ·
+  [TH075](https://github.com/N0zoM1z0/th075) ·
+  [TH04](https://github.com/N0zoM1z0/th04) ·
+  [TH095](https://github.com/N0zoM1z0/th095)).
+- **[thcrap / thcrap-tsa](https://github.com/thpatch/thcrap-tsa)** provided the
+  pinned version hash database for TH10 v1.00a.
+- **[Maribel Hearn's Gensokyo Replay Archive](https://maribelhearn.com/gensokyo)**,
+  which preserves the replays of the former replays.gensokyo.org, and the
+  replay authors provided the public replays used to verify runtime parity
+  against the original Japanese executable.
+- **[X.Org Xvfb](https://www.x.org/releases/current/doc/man/man1/Xvfb.1.xhtml)**
+  and **[Mesa llvmpipe](https://docs.mesa3d.org/drivers/llvmpipe.html)**
+  provided the isolated display and software rendering for automated Wine
+  replay comparisons.
+
+### Toolchain
+
+- **Microsoft** provided Visual C++ .NET 2003 SP1 (`13.10.6030`) and the Win32
+  Platform SDK with the DirectInput 8 and DirectSound libraries used by the
+  Windows x86 build; the `d3d9.dll`/`d3dx9_31.dll` import libraries are
+  generated during the build.
+  Thanks to the **archaic-msvc** contributors for preserving the pinned
+  toolchain ([msvc710_sp1](https://github.com/archaic-msvc/msvc710_sp1)).
+- **[Wine](https://www.winehq.org/)** runs the compiler, linker, and headless
+  replay checks on Linux. **[Touhou Reconstruction Factory](https://github.com/N0zoM1z0/touhou-reconstruction-factory)**
+  supplies the shared runtime launcher and keeps each game's Wine prefix and
+  analyzer project isolated ([SHARED_TOOLS.md](docs/SHARED_TOOLS.md)).
+- **[Ghidra](https://github.com/NationalSecurityAgency/ghidra)**,
+  **[Eclipse Temurin](https://adoptium.net/temurin/)**,
+  **[Capstone](https://www.capstone-engine.org/)**, and
+  **[Python](https://www.python.org/)** support headless binary analysis, Java
+  hosting, x86 disassembly, and build/verification tooling.
 
 ## License
 
-This project uses the [MIT license](LICENSE). Reference-derived portions retain
-th10-decomp's [original MIT copyright and permission notice](docs/licenses/th10-decomp-MIT.txt),
-along with the notices accompanying individual adapted components.
+Original project code and documentation use the [MIT license](LICENSE).
+Portions adapted from th10-decomp retain its
+[original MIT copyright and permission notice](docs/licenses/th10-decomp-MIT.txt),
+along with the notices accompanying individual adapted components. These
+licenses do not cover the original game or its assets.

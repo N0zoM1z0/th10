@@ -89,6 +89,15 @@ fixed layout:
    Grouping both in `#pragma data_seg(".data$th10_soundmeta")` with a 12-byte
    leading alignment pad restores the exact `+4` contiguous 376-byte layout,
    enforced post-link on both PEs by `scripts/verify-pi.py`.
+5. **Literal retail addresses in linked leaves (caught by replay testing,
+   2026-12-21)**: `Fn004175E0` and `Fn00417010` in `src/GuiMessageLeaves.cpp`
+   wrote the stage-record cursor and decoded dialogue text through
+   `LEAF_GLOB(0x477848)` and `LEAF_GLOB(0x497D40)`. Literals carry no
+   relocation, so the symbol and `.reloc` checks above cannot see them; in
+   both links they landed in unrelated `.bss`. They now use
+   `g_GameStageUpdate`, `g_ScriptViewerRouteDescriptor` and
+   `g_GuiDecodedMessageText`. No other linked source uses retail data
+   addresses as pointers ([details](KNOWLEDGE_BASE.md#windows-product-runtime-validation-2026-12-21)).
 
 ## Verification
 
