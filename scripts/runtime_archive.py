@@ -78,4 +78,3 @@ def extract_member(raw_archive: str | Path, member: str, output: Path) -> None:
         raise ValueError(f"runtime archive member is not normal i386 COFF: {member}")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(payload)
-

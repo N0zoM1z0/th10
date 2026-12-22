@@ -67,9 +67,11 @@ The practice launcher returns early from `PlayerHandleCollisionHit`
 entry bytes. Each link changes the PE timestamp, so a new build needs a new
 pin in [practice-launcher.cpp](../scripts/windows/practice-launcher.cpp).
 
-Open product items: `EnemyCreateCancelVm` in `ProductBridge.cpp` is a fake
-stub (no product caller today); replay recording/saving and score.dat
-round-trips with retail are not yet compared.
+Open product items: five functions are still hand-written in
+`ProductBridge.cpp` and absent from the ledger (retail 0x00420000,
+0x004200D0, 0x0042BC30, 0x0042BE10 and the Type1 laser point check
+0x0041F670); replay recording/saving and score.dat round-trips with retail
+are not yet compared.
 
 ## Authored exact backlog complete
 
