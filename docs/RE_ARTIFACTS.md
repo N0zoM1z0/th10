@@ -10,53 +10,45 @@ the following inputs remain private and local.
   Run `scripts/repo-python scripts/verify-target.py` before target work.
 - Keep `.tools/`, this game's Wine prefix, `ghidra-project/`, analyzer runtime
   state and `_reference/`. See [SHARED_TOOLS.md](SHARED_TOOLS.md).
-- Keep `build/match-linked/`, `build/match/` and `build/probe-backlog/`.
-  The linked comparator needs the corresponding PE, MAP and PDB; support
-  objects are useful for probes in the same graph. Find each owner's link
-  through [match-units.toml](../config/match-units.toml).
-- Keep D3D adapter evidence, `docs/evidence/`, origin-review inputs and the
-  MIDI/statistics diagnostic contexts. The current cleanup leaves these intact.
+- Keep `build/match-linked/` and `build/match/`. The linked comparator needs
+  each owner's PE, MAP and PDB; find each link through
+  [match-units.toml](../config/match-units.toml). A cold
+  `build-match-unit.py --unit NAME` rebuilds any of them.
+- Keep `build/windows-i386/` (the current product build and practice
+  launcher) and `build/runtime/` (the replay Wine prefix, `replays/` and
+  retail `reference/` traces). See [REPLAY_TESTING.md](REPLAY_TESTING.md).
+- Keep D3D adapter evidence (`.analysis/d3d-adapter-*`), `docs/evidence/`,
+  and the factory/agent contexts under `.analysis/factory-*` and
+  `.analysis/gpt-*`.
 
 ## Current unresolved context
 
-`.analysis/ecl-start-subroutine/` retains the 542/550 cold baseline report,
-build log and exit codes, plus reports/logs from the two latest byte-neutral
-controls. Three completed read-only trace families retain their PE/MAP/PDB,
-JSONL observations and debugger scripts/logs:
+Every authored function except `EnemyLaserType1View::CheckPoint` is exact.
+Its frontier `laser-type1-check-point` rebuilds from
+[frontiers.toml](../config/frontiers.toml) and needs no private context.
 
-- `terra-float-costs2`: float-word register costs and preferences.
-- `terra-latch-tie-write`: latch candidate ordering; the write watchpoint
-  observes the compiler's counter assignment.
-- `terra-latch-count-scores`: the older volatile-count control's allocation.
+## Reclaimed storage (2026-12-22)
 
-The corresponding launchers remain alongside them. They depend on
-`_reference/th10-decomp/matching2/reference/compiler_traces/regalloc/trace_temporary_cursor.py`.
-Use a fresh label and current link inputs for new observations; saved debugger
-scripts contain historical proxy ports. Keep the warm relink helper at
-`.analysis/update-replay/relink.py`. Rebuild the restored source before using
-the live `EclVmHostRunEnemy` objects for another probe.
+After the 2026-12-22 preview release, the cleanup removed:
 
-The small reusable ABI probe remains at
-`.analysis/enemy-full-destructor/compiler-abi/run.py`. Other accepted-owner
-receipts and useful diagnostics remain in their existing `.analysis/` folders;
-their presence does not make an older source epoch current.
+- release scratch: the save-file and replay-save runs and their prefix copies;
+- replay suite outputs: the retail traces for the two saved replays moved
+  into `build/runtime/reference/`;
+- the uploaded release ZIP;
+- probe builds no unit references (`build/probe-backlog`, `build/midi-event`,
+  `build/shake-schedule`, `build/stage-dispatch`, two unreferenced
+  `match-linked` directories);
+- per-owner `.analysis/` contexts from November for owners that are now exact.
 
-## Dirty worktrees and reclaimed storage
+Together this reclaimed about 520 MB.
 
-Four historical worktrees contain uncommitted changes and remain intact:
+The November contexts included four detached historical worktrees with
+uncommitted experiments: bullet transform ABI, ECL run acceptance, StartSpell
+acceptance and draw varargs. Their base commits are in `main`. Every owner
+they targeted is now exact from committed source. The uncommitted diffs are
+gone and their registrations were pruned.
 
-- `.analysis/bullet-transform/pending-abi.ptm2BF/tree`
-- `.analysis/ecl-run-accept.Ic4vb6/tree`
-- `.analysis/start-spell-accept.b8K9HV/tree`
-- `.analysis/start-spell/draw-varargs-tree`
-
-The handoff cleanup removed superseded ECL source variants, generators and
-debug images, plus obsolete Enemy destructor trial builds and snapshots.
-This reclaimed about 47 MiB. Git object repacking saved another 153 MiB
-without pruning objects, refs or reflogs: about 200 MiB total.
-The ECL context now occupies about 1.2 MiB.
-
-Before further cleanup, inspect `git status` and `git worktree list`. Preserve
-dirty trees and active comparison inputs. Record useful findings in the
-knowledge base, then remove superseded experiments without replacement
-archives; Git retains tracked history.
+Before further cleanup, inspect `git status`, `git worktree list` and this
+file. Preserve dirty trees and active comparison inputs. Record useful
+findings in the knowledge base, then remove superseded experiments without
+replacement archives; Git retains tracked history.
