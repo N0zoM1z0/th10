@@ -2801,3 +2801,71 @@ restored the EDI receiver at both calls and the full update comparison.
   temp storage +0x764; ctor clears 0x784 bytes and sets flags 0x140. Static
   init 0x4658F0; dtor 0x41FF60 stops worker +0x62C. The two camera records are
   now explicit `MainCameraRecordView` members rather than anonymous byte arrays.
+
+## Windows product runtime validation (2026-12-21)
+
+The product build had never played past the title screen; playing it with
+real `th10.dat` and public replays found four product-only bugs. None of
+them changed an exact unit's bytes.
+
+- **Laser virtuals recursed.** `ProductBridge.cpp` forwarded the Type0/Type1
+  laser storage vtables with `reinterpret_cast<EnemyLaserLineView *>(this)->Update()`.
+  Those members are virtual, so each slot compiled to `jmp [vtable+slot]` on
+  itself and the game hung at the first laser. Qualified calls
+  (`->EnemyLaserLineView::Update()`) reach the real bodies and link
+  `Player::CheckLaserContact`, which `/OPT:REF` had dropped (+9 KB of code).
+- **Extra stage record missing.** `g_FrontEndStageRecords_storage` was declared
+  `[8]` with seven initializers, so record 7 was zero and the separately
+  named stage07 record became record 8. Retail 0x474788 holds eight 0x30-byte
+  records with stage07 at index 7 and `g_PbgFileOpenModes` directly after
+  (FrontEnd also reads record 8). Extra start read a null STD path.
+- **Literal retail addresses in linked leaves.** `GuiMessageLeaves.cpp` used
+  `LEAF_GLOB(0x477848)`/`0x474788` in `Fn004175E0` (next-stage record) and
+  `LEAF_GLOB(0x497D40)` in `Fn00417010` (dialogue text decode). In the product
+  those addresses are unrelated `.bss` (0x497D40 is inside `g_LzssTree`), so
+  every dialogue line corrupted memory and in-place stage transitions kept the
+  previous record: stage 2 ran `stage01.ecl` and replays desynced at stage 2
+  frame 162. Real symbols (`g_GameStageUpdate`, `g_ScriptViewerRouteDescriptor`,
+  64-byte `g_GuiDecodedMessageText`) emit the same bytes plus DIR32 fields.
+  The other `LEAF_GLOB` users in `DecomphelpLeafAccessors.cpp` are not linked
+  into the product; no other source uses retail data addresses as pointers.
+  Position-independence checks miss this class because a literal carries no
+  relocation.
+- `EnemyCreateCancelVm` in `ProductBridge.cpp` is still a fake static-zero stub
+  that would dereference NULL, but `CancelAllBullets` has no product caller.
+
+Replay check ([REPLAY_TESTING.md](REPLAY_TESTING.md)): 13 public replays from
+the Gensokyo Replay Archive mirror, every shot type, all difficulties and
+Extra, played on retail and on build `2ab8f229…` under Wine 9.0. All 12
+usable replays match retail on every gameplay frame through their end:
+
+| Replay | Gameplay frames | Retail sync |
+| --- | ---: | --- |
+| Easy ReimuC `th10_udKa52` | 81,634 | 6 stages |
+| Normal ReimuA `th10_ud[]08` | 68,650 | 6 stages |
+| Normal ReimuB `th10_udMX05` | 76,968 | 6 stages |
+| Normal ReimuC `th10_udVa05` | 90,985 | 6 stages |
+| Normal MarisaA `th10_uddh02` | 100,006 | 6 stages |
+| Normal MarisaB `th10_udC301` | 84,062 | 6 stages |
+| Normal MarisaC `th10_udI802` | 78,130 | 6 stages |
+| Hard MarisaA `th10_udnk01` | 44,606 | stages 1-3; retail itself desyncs in stage 4 |
+| Lunatic ReimuB `th10_udMe18` | 77,009 | 6 stages |
+| Lunatic MarisaC `th10_udKa26` | 72,143 | 6 stages |
+| Extra ReimuA `th10_udAo07` | 43,050 | Extra |
+| Extra MarisaB `th10_udG403` | 33,489 | Extra |
+| Extra ReimuC `th10_udEx04` | 52,128 | Extra |
+
+"Retail sync" means each recorded stage start score equals the retail trace's
+previous stage end score. Played frames per stage also come within about 100
+of the recorded input count, except `th10_udMX05`, whose stage headers record
+about twice as many inputs as frames played. Retail-only facts used by the harness: stage loading (runtime
+flag 0x2 at 0x474CA0) runs on the mode worker thread, so loading frames vary
+per run without affecting state; 0x474CA4 counts menu frames; the alternate
+RNG at 0x4918A8 follows menu activity while 0x4918B0 is the replay-seeded RNG.
+At 128x QPC pacing retail reaches a different stage-2 start state unless
+loading runs at ordinary speed, which the tracer's clock gate ensures.
+
+Under the `ret 4` patch on `PlayerHandleCollisionHit` (retail 0x426CF0) both
+retail (9 minutes) and the product (11 minutes) play input-driven runs with no hits and no
+faults; before the GUI leaf fix the product faulted in stage 2 at
+`AnmRenderManagerView::ExecuteScript` with a garbage instruction pointer.

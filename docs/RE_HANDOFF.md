@@ -13,17 +13,27 @@ The whole-program VC7.1 SP1 `/GL` + `/LTCG` build is now configured in
 `build/windows-i386/th10-reordered.exe` (reversed `.obj` order, base
 `0x00500000`) with undecorated `d3d9.dll` / `d3dx9_31.dll` imports, Win32
 dialog resource [src/th10.rc](../src/th10.rc), cross-TU bridge
-[src/ProductBridge.cpp](../src/ProductBridge.cpp), and relocatable global
-storage [src/ProductData.asm](../src/ProductData.asm).
+[src/ProductBridge.cpp](../src/ProductBridge.cpp), pure C++ strings/tables
+([src/ProductStrings.cpp](../src/ProductStrings.cpp),
+[src/ProductGlobals.cpp](../src/ProductGlobals.cpp)), and zero-initialized
+`.bss` layout [src/ProductBssLayout.asm](../src/ProductBssLayout.asm).
 
-Reproduce both builds and run the Position Independence verifier:
+Reproduce both builds and run the Position Independence and semantic protocol
+verifiers (use `--fresh` after shared header edits):
 
 ```sh
 scripts/repo-python scripts/build.py --check
-scripts/repo-python scripts/build.py
+scripts/repo-python scripts/build.py --fresh
 scripts/repo-python scripts/build.py --reverse-link
 scripts/repo-python scripts/verify-pi.py
+scripts/repo-python scripts/check-semantic-protocols.py
 ```
+
+See [SEMANTIC_RECONSTRUCTION.md](SEMANTIC_RECONSTRUCTION.md),
+[SEMANTIC_INDEX.md](SEMANTIC_INDEX.md), [SOURCE_MAP.md](SOURCE_MAP.md), and
+[SEMANTIC_HISTORY.md](SEMANTIC_HISTORY.md) for active semantic batches on
+`semantic/readability-protocols` (next open consumers: `FrontEnd.cpp`/`Gui.cpp`
+input masks, `EnemySoundQueue` cue IDs, and `SoundPlayer` command opcodes).
 
 See [POSITION_INDEPENDENCE.md](POSITION_INDEPENDENCE.md) for the full PI
 verification results, the duplicate-storage and symbol-collision bugs fixed
@@ -31,8 +41,35 @@ during integration, and the headless Wine/Xvfb comparison against
 `resources/th10.exe` (all three binaries load Direct3D9/DirectInput8/DirectSound,
 create the `東方風神録 〜 Mountain of Faith. ver 1.00a` window, and reach the
 identical missing-`th10.dat` teardown point `GameFinalizeStatistics42B1E0 + 0x0`).
-Full interactive gameplay testing remains blocked only on supplying a private
-`th10.dat` archive.
+
+## Windows playtesting and replay validation
+
+With the stock data files the product now plays every public replay tested
+in lockstep with retail: 13 Gensokyo-archive replays covering all shot types,
+difficulties and Extra match on every gameplay frame (one fixture desyncs in
+retail itself during stage 4). The fixes that got there, the harness facts
+and the per-replay table are in
+[Windows product runtime validation](KNOWLEDGE_BASE.md#windows-product-runtime-validation-2026-12-21);
+the method is in [REPLAY_TESTING.md](REPLAY_TESTING.md). After a product
+change, rerun the suite before staging a new build:
+
+```sh
+scripts/runtime/prepare.sh
+TH10_GAME_DIR=/path/to/th10 scripts/repo-python scripts/runtime/replay-suite.py \
+  --candidate build/windows-i386/th10.exe --map build/windows-i386/th10.map \
+  --replays /path/to/replays --out build/runtime/suite --jobs 8
+```
+
+The reviewed build `2ab8f229…` is staged with `Play TH10.cmd`,
+`Practice TH10.cmd` and `th10-practice.exe` (see README "Play on Windows").
+The practice launcher returns early from `PlayerHandleCollisionHit`
+(product 0x435770) in the suspended child after checking the PE's SHA-256 and
+entry bytes. Each link changes the PE timestamp, so a new build needs a new
+pin in [practice-launcher.cpp](../scripts/windows/practice-launcher.cpp).
+
+Open product items: `EnemyCreateCancelVm` in `ProductBridge.cpp` is a fake
+stub (no product caller today); replay recording/saving and score.dat
+round-trips with retail are not yet compared.
 
 ## Authored exact backlog complete
 

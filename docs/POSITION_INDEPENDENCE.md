@@ -24,22 +24,36 @@ fixed layout:
    together at their exact relative offsets.
 4. **Reordered and relocated link equivalence**: linking all objects in reverse
    order at a non-default image base (`/base:0x00500000`) produces a valid PE32
-   executable with full `.reloc` coverage and identical runtime behavior.
+   executable whose verified initialized pointers carry `IMAGE_REL_BASED_HIGHLOW`
+   `.reloc` entries and whose startup behavior matches retail.
 
 ## Implementation
 
-- **Relocatable global storage**: [src/ProductData.asm](file:///home/pentester/coding/codex_ida/th10-reconstruction/th10/src/ProductData.asm)
-  places all `.rdata` (`CONST`), initialized `.data` (`_DATA`), and `.bss`
-  (`_BSS`) storage in standard relocatable COFF segments assembled by VC7.1
-  `ml.exe`. Every initialized pointer in `.data` (5 code/vtable pointers,
-  1 self-pointer in `th10::g_GameErrorContext`, and 236 `.rdata` string
-  pointers) is emitted as a symbolic `DD OFFSET <symbol>` relocation.
+- **Pure C++ read-only strings & constants**: [src/ProductStrings.cpp](../src/ProductStrings.cpp)
+  defines all built-in Shift-JIS/ASCII strings (with UTF-8 comments), float
+  constants, and lookup tables as standard C++ literals and arrays. Note:
+  symbols whose existing exact-unit `extern` declarations are non-`const`
+  (`char[]` / `float`) are placed in `.data` by VC7.1; `extern const` symbols
+  are placed in `.rdata`, and both sections are verified in `scripts/verify-pi.py`.
+- **Pure C++ initialized data tables**: [src/ProductGlobals.cpp](../src/ProductGlobals.cpp)
+  defines all initialized `.data` tables (bullet tables, stage records,
+  ending/demo/shot paths, callback tables with direct C++ function pointers,
+  `g_GameScoreState`, `g_MainScanWorker`, and `th10::g_GameErrorContext` using
+  the canonical headers `ScriptViewerWorker.hpp` and `GameErrorContext.hpp`)
+  and binds same-address aliases via `#pragma comment(linker, "/alternatename:...")`.
+- **Authoritative zero-initialized `.bss` layout**: [src/ProductBssLayout.asm](../src/ProductBssLayout.asm)
+  defines the unified zero-initialized `.bss` storage layout (187 symbol labels
+  and 127 `DB ... DUP(?)` reservations, with zero strings, zero data bytes, and
+  zero hardcoded addresses). Retaining `.asm` for `.bss` keeps contiguous
+  single-storage layout and preserves VC7.1's 5 sub-4-byte struct-interior
+  offsets (`+0x06`/`+0x32` in `g_FrontEndInput` and `+0x136`/`+0x6F6`/`+0x6F7`
+  in `g_MainSupervisorView`).
 - **DirectInput SDK constants**: `g_InputKeyboardDataFormat`,
   `g_InputJoystickDataFormat`, `g_InputKeyboardGuid`, and
   `g_InputDirectInputIID` bind directly to `dinput8.lib` / `dxguid.lib`
   (`_c_dfDIKeyboard`, `_c_dfDIJoystick2`, `_GUID_SysKeyboard`,
   `_IID_IDirectInput8A`) via linker `/alternatename`.
-- **Cross-TU bridge**: [src/ProductBridge.cpp](file:///home/pentester/coding/codex_ida/th10-reconstruction/th10/src/ProductBridge.cpp)
+- **Cross-TU bridge**: [src/ProductBridge.cpp](../src/ProductBridge.cpp)
   wires placeholder-named declarations, the 4 runtime callbacks
   (`0x00420000`, `0x004200D0`, `0x0042BC30`, `0x0042BE10`), and `EnemyLaser`
   virtual dispatch to their reconstructed exact owners.
@@ -67,38 +81,71 @@ fixed layout:
 3. **Self-pointer relocation**: `th10::g_GameErrorContext.m_BufferEnd`
    (`+0x2000`) is initialized to `&th10::g_GameErrorContext` via a COFF
    relocation rather than a fixed retail address.
+4. **Sound metadata 4-byte alignment gap (caught by `+4` PI layout contract)**:
+   VC7.1 automatically 8-byte-aligned `g_SoundCueMetadata_storage[93]` in
+   `src/ProductGlobals.cpp`, inserting a silent 4-byte padding gap after
+   `g_EnemySoundCueMetadata_head` (`delta = +8` instead of `+4`) and shifting
+   `g_SoundPlaybackMetadata` / `g_EnemySoundCueMetadata` reads by 4 bytes.
+   Grouping both in `#pragma data_seg(".data$th10_soundmeta")` with a 12-byte
+   leading alignment pad restores the exact `+4` contiguous 376-byte layout,
+   enforced post-link on both PEs by `scripts/verify-pi.py`.
+5. **Literal retail addresses in linked leaves (caught by replay testing,
+   2026-12-21)**: `Fn004175E0` and `Fn00417010` in `src/GuiMessageLeaves.cpp`
+   wrote the stage-record cursor and decoded dialogue text through
+   `LEAF_GLOB(0x477848)` and `LEAF_GLOB(0x497D40)`. Literals carry no
+   relocation, so the symbol and `.reloc` checks above cannot see them; in
+   both links they landed in unrelated `.bss`. They now use
+   `g_GameStageUpdate`, `g_ScriptViewerRouteDescriptor` and
+   `g_GuiDecodedMessageText`. No other linked source uses retail data
+   addresses as pointers ([details](KNOWLEDGE_BASE.md#windows-product-runtime-validation-2026-12-21)).
 
 ## Verification
 
 Reproduce both builds and run the PI verifier:
 
 ```bash
-scripts/repo-python scripts/build.py
+scripts/repo-python scripts/build.py --fresh
 scripts/repo-python scripts/build.py --reverse-link
 scripts/repo-python scripts/verify-pi.py
 ```
+(Use `--fresh` after editing shared `.hpp` headers so VC7.1 recompiles all
+dependent translation units; incremental `scripts/build.py` only tracks `.cpp`
+mtimes.)
 
 Observed results (`th10.exe` @ `0x00400000` vs `th10-reordered.exe` @ `0x00500000`):
 
-- **Symbol displacement**: every probed `.text`, `.rdata`, `.data`, and `.bss`
-  symbol moved by `+868 KB` to `+1.23 MB` (e.g. `_WinMain@16` `0x0042F960 ->
-  0x00512AC0`, `g_GameErrorContext` `0x00458E40 -> 0x00558E40`,
-  `g_AnmRenderManagerView` `0x00476830 -> 0x00576810`).
+- **Symbol displacement & PE section cross-check**: 13 representative `.text`,
+  `.rdata`, and `.data` symbols (including `g_EnemySoundCueMetadata_head` and
+  `g_SoundCueMetadata_storage`) moved by `+868 KB` to `+1.23 MB` (e.g.
+  `_WinMain@16` `0x0042F960 -> 0x00512AE0`, `g_GameErrorContext` `0x004586D8 ->
+  0x00558AE0`, `g_AnmRenderManagerView` `0x00476840 -> 0x005766F0`), with
+  section ownership independently cross-checked against both the `.map` file
+  and the PE section table.
 - **Shared-storage identity**: all alias groups (`AnmRenderManager`,
-  `Difficulty`, `CriticalSections`, `PlayfieldBottom`) resolve to identical
-  addresses within each build.
-- **Struct-interior offsets**: all checked offsets (`g_GameScoreState` fields
-  `+0x04/+0x28/+0x34/+0x60`, `g_FrontEndInput` fields `+0x06/+0x2C`) remain
-  exact across both links.
-- **PE `.reloc` coverage**: `g_GameErrorContext` self-pointer and
-  `g_PlayerShotUpdateCallbacks[1]` both carry real base-relocation entries
-  pointing to the relocated addresses in each PE.
-- **Headless Wine/Xvfb parity**: with a seeded windowed `th10.cfg` (skipping
-  Dialog 203) and no `th10.dat` archive present, `resources/th10.exe`,
+  `Difficulty`, `CriticalSections`, `PlayfieldBottom`) and all 65
+  `/alternatename` pragmas in `src/ProductGlobals.cpp` resolve fail-closed to
+  identical addresses within each build.
+- **Struct-interior & contiguous table contracts**: all 13 checked struct
+  offsets (`g_GameScoreState` `+0x04/+0x28/+0x34/+0x60`, `g_FrontEndInput`
+  `+0x06/+0x2C/+0x32`, `g_MainSupervisorView` `+0x08/+0x136/+0x64C/+0x6F4/+0x6F6/+0x6F7`)
+  and the 376-byte 47-entry Sound metadata table (`g_SoundCueMetadata_storage`
+  at exact `+4` from `g_EnemySoundCueMetadata_head` in `.data`, trailing dword
+  `0x0032FCE0`) remain exact across both links.
+- **Verified PE `.reloc` pointer contracts**: 42 initialized pointers are
+  explicitly checked for `IMAGE_REL_BASED_HIGHLOW` (`type == 3`) `.reloc`
+  entries and target values in both PEs — the 5 code/self pointers
+  (`g_GameErrorContext.m_BufferEnd`, `g_AnmSpecialVmDescriptors[0].cb`,
+  `g_PlayerShotSpawnCallbacks[1]`, and `g_PlayerShotUpdateCallbacks[1..2]`)
+  and all 37 `g_SoundFileNames[0..36]` string pointers (targeting `.rdata`
+  `"se_*.wav"` literals). Additional pointer-bearing data tables remain
+  candidates for future verifier expansion.
+- **Headless Wine/Xvfb startup parity**: with a seeded windowed `th10.cfg`
+  (skipping Dialog 203) and no `th10.dat` archive present, `resources/th10.exe`,
   `build/windows-i386/th10.exe`, and `build/windows-i386/th10-reordered.exe`
   all load `DINPUT8.dll`, `DSOUND.dll`, `d3d9.dll`, and `d3dx9_31.dll`, create
   the game window (`東方風神録 〜 Mountain of Faith. ver 1.00a`), initialize
   Direct3D9, and reach the exact same retail missing-archive teardown point
   (`GameFinalizeStatistics42B1E0 + 0x0`: `0x0042B1E0` retail, `0x00426610`
-  standard build, `0x0051D330` reordered build). Full in-game testing requires
-  a private `th10.dat` archive.
+  standard build, `0x0051D330` reordered build). This verifies startup parity
+  rather than full gameplay parity; full in-game testing requires a private
+  `th10.dat` archive.

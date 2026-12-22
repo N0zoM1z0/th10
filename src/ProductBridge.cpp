@@ -388,20 +388,20 @@ struct EnemyLaserType0StorageView : EnemyLaserConstructionBaseView
 
 void EnemyLaserType0StorageView::RunCommands()
 {
-    reinterpret_cast<EnemyLaserLineView *>(this)->RunCommands();
+    reinterpret_cast<EnemyLaserLineView *>(this)->EnemyLaserLineView::RunCommands();
 }
 int EnemyLaserType0StorageView::ApplyRequest(const EnemyLaserRequestScratch *request)
 {
-    return reinterpret_cast<EnemyLaserLineView *>(this)->Initialize(
+    return reinterpret_cast<EnemyLaserLineView *>(this)->EnemyLaserLineView::Initialize(
         reinterpret_cast<const EnemyLaserType0RequestView *>(request));
 }
 int EnemyLaserType0StorageView::Update()
 {
-    return reinterpret_cast<EnemyLaserLineView *>(this)->Update();
+    return reinterpret_cast<EnemyLaserLineView *>(this)->EnemyLaserLineView::Update();
 }
 int EnemyLaserType0StorageView::Draw()
 {
-    return reinterpret_cast<EnemyLaserLineView *>(this)->Draw();
+    return reinterpret_cast<EnemyLaserLineView *>(this)->EnemyLaserLineView::Draw();
 }
 int EnemyLaserType0StorageView::Unlink()
 {
@@ -409,7 +409,7 @@ int EnemyLaserType0StorageView::Unlink()
 }
 int EnemyLaserType0StorageView::Clear(int mode)
 {
-    return reinterpret_cast<EnemyLaserLineView *>(this)->Clear(mode);
+    return reinterpret_cast<EnemyLaserLineView *>(this)->EnemyLaserLineView::Clear(mode);
 }
 int EnemyLaserType0StorageView::CheckBox(
     EnemyLaserVectorView *center, EnemyLaserVectorView *size, int mode)
@@ -429,15 +429,15 @@ int EnemyLaserType0StorageView::CheckCircle(
 }
 int EnemyLaserType0StorageView::CheckPoint(EnemyLaserVectorView *point, float radius)
 {
-    return reinterpret_cast<EnemyLaserLineView *>(this)->CheckPoint(point, radius);
+    return reinterpret_cast<EnemyLaserLineView *>(this)->EnemyLaserLineView::CheckPoint(point, radius);
 }
 void EnemyLaserType0StorageView::Motion0010()
 {
-    reinterpret_cast<EnemyLaserLineView *>(this)->Motion0010();
+    reinterpret_cast<EnemyLaserLineView *>(this)->EnemyLaserLineView::Motion0010();
 }
 void EnemyLaserType0StorageView::Motion0040()
 {
-    reinterpret_cast<EnemyLaserLineView *>(this)->Motion0040();
+    reinterpret_cast<EnemyLaserLineView *>(this)->EnemyLaserLineView::Motion0040();
 }
 
 // Type1 / Infinite laser (vtable 0x0046DA10)
@@ -455,16 +455,16 @@ struct EnemyLaserType1StorageView : EnemyLaserConstructionBaseView
 
 int EnemyLaserType1StorageView::ApplyRequest(const EnemyLaserRequestScratch *request)
 {
-    return reinterpret_cast<EnemyLaserType1View *>(this)->Initialize(
+    return reinterpret_cast<EnemyLaserType1View *>(this)->EnemyLaserType1View::Initialize(
         reinterpret_cast<const EnemyLaserType1RequestView *>(request));
 }
 int EnemyLaserType1StorageView::Update()
 {
-    return reinterpret_cast<EnemyLaserType1View *>(this)->Update();
+    return reinterpret_cast<EnemyLaserType1View *>(this)->EnemyLaserType1View::Update();
 }
 int EnemyLaserType1StorageView::Draw()
 {
-    return reinterpret_cast<EnemyLaserType1View *>(this)->Draw();
+    return reinterpret_cast<EnemyLaserType1View *>(this)->EnemyLaserType1View::Draw();
 }
 int EnemyLaserType1StorageView::Unlink()
 {
@@ -472,18 +472,18 @@ int EnemyLaserType1StorageView::Unlink()
 }
 int EnemyLaserType1StorageView::Clear(int mode)
 {
-    return reinterpret_cast<EnemyLaserType1View *>(this)->Clear(mode);
+    return reinterpret_cast<EnemyLaserType1View *>(this)->EnemyLaserType1View::Clear(mode);
 }
 int EnemyLaserType1StorageView::CheckBox(
     EnemyLaserVectorView *center, EnemyLaserVectorView *size, int mode)
 {
-    return reinterpret_cast<EnemyLaserType1View *>(this)->CheckCollisionBox(
+    return reinterpret_cast<EnemyLaserType1View *>(this)->EnemyLaserType1View::CheckCollisionBox(
         center, size, mode);
 }
 int EnemyLaserType1StorageView::CheckCircle(
     EnemyLaserVectorView *center, float radius, int mode)
 {
-    return reinterpret_cast<EnemyLaserType1View *>(this)->CheckCollisionCircle(
+    return reinterpret_cast<EnemyLaserType1View *>(this)->EnemyLaserType1View::CheckCollisionCircle(
         center, radius, mode);
 }
 // 0x0041F670: rotated local-space point check for Type1 laser

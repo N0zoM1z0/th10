@@ -11,7 +11,7 @@
 #include "GameErrorContext.hpp"
 
 // Target pointer table 0x00474B40, in load order. Pointer slots are mutable.
-const char *g_SoundFileNames[37] =
+const char *g_SoundFileNames[SE_COUNT] =
 {
     "se_plst00.wav",
     "se_enep00.wav",
@@ -188,20 +188,6 @@ public:
         DWORD notifySize, HANDLE notifyEvent);
 };
 
-// Values are read from the target queue switch; the names are descriptive.
-enum SoundPlayerCommandOpcode
-{
-    SOUND_COMMAND_NONE = 0,
-    SOUND_COMMAND_PRELOAD_BGM = 1,
-    SOUND_COMMAND_LOAD_BGM = 2,
-    SOUND_COMMAND_STOP_BGM = 3,
-    SOUND_COMMAND_RELEASE_BGM = 4,
-    SOUND_COMMAND_FADE_BGM = 5,
-    SOUND_COMMAND_PAUSE_BGM = 6,
-    SOUND_COMMAND_UNPAUSE_BGM = 7,
-    SOUND_COMMAND_SET_BGM_VOLUME = 8
-};
-
 struct SoundCueMetadata
 {
     short volume;
@@ -323,7 +309,7 @@ int SoundPlayerView::Initialize(HWND window)
     SetTimer(window, 0, 250, NULL);
     gameWindow = window;
     SoundPlayerView *globalOwner = reinterpret_cast<SoundPlayerView *>(g_MainSoundOwner);
-    for (int i = 0; i < 37; ++i)
+    for (int i = 0; i < SE_COUNT; ++i)
     {
         if (globalOwner->soundDataLoadState == 2)
             return -1;
@@ -523,7 +509,7 @@ void SoundDataLoaderThread()
 {
     SoundPlayerView *owner = reinterpret_cast<SoundPlayerView *>(g_MainSoundOwner);
     unsigned char **const slots = owner->soundFileData;
-    for (int i = 0; i < 37; ++i)
+    for (int i = 0; i < SE_COUNT; ++i)
     {
         if (owner->soundDataLoadState == 2)
             return;
@@ -589,7 +575,7 @@ int MainReleaseSound(unsigned char *soundOwner)
             owner->soundBuffers[i] = NULL;
         }
     }
-    for (int i = 0; i < 37; ++i)
+    for (int i = 0; i < SE_COUNT; ++i)
     {
         if (owner->soundFileData[i] != NULL)
         {
@@ -1106,7 +1092,7 @@ void SoundPlayerView::QueueCommand(const char *path, int opcode, int argument)
 {
     for (int index = 0; index < 31; ++index)
     {
-        if (commandQueue[index].opcode == 0)
+        if (commandQueue[index].opcode == SOUND_COMMAND_NONE)
         {
             commandQueue[index].opcode = opcode;
             commandQueue[index].argument = argument;

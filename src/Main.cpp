@@ -1,5 +1,7 @@
 #include "GameErrorContext.hpp"
 #include "Main.hpp"
+#include "InputPolling.hpp"
+#include "resource.h"
 #include "MainViewport.hpp"
 #include "FileSystem.hpp"
 #include "Midi.hpp"
@@ -355,10 +357,10 @@ int WINAPI WinMain(
     if (MainLoadConfiguration("th10.cfg", &g_MainSupervisorView) != 0)
         goto stop;
 
-    if ((g_MainSupervisorView.configuration.options & 0x100) != 0)
+    if ((g_MainSupervisorView.configuration.options & GAME_CONFIG_ASK_DISPLAY_MODE_ON_STARTUP) != 0)
     {
         INT_PTR dialogResult = DialogBoxParamA(
-            instance, MAKEINTRESOURCEA(203), NULL,
+            instance, MAKEINTRESOURCEA(IDD_MAIN_STARTUP_MODE), NULL,
             MainConfigurationDialogProc, 0);
         g_MainSupervisorView.configuration.windowed = dialogResult != 6;
     }
@@ -607,7 +609,7 @@ void GameWindowView::Present()
     }
 
     MainServiceAnmScreenshots(g_AnmRenderManagerView);
-    if ((g_MainInputEdges & 0x0800) != 0)
+    if ((g_MainInputEdges & INPUT_BUTTON_SCREENSHOT) != 0)
     {
         _mkdir("snapshot");
         for (screenshotIndex = 0; screenshotIndex < 1000; ++screenshotIndex)
@@ -703,8 +705,8 @@ double GameWindowView::GetTimestamp()
     double timestampValue;
     double timestamp;
 
-    EnterCriticalSection(&g_MainSupervisorView.criticalSections[5]);
-    ++g_MainSupervisorView.criticalSectionLockCounts[5];
+    EnterCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_MODE]);
+    ++g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_MODE];
 
     if (g_GameWindowView.performanceFrequency.QuadPart != 0)
     {
@@ -715,8 +717,8 @@ double GameWindowView::GetTimestamp()
             (double)g_GameWindowView.performanceFrequency.QuadPart;
         if (g_GameWindowView.timeOrigin > timestampValue)
             g_GameWindowView.timeOrigin = timestampValue;
-        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[5]);
-        --g_MainSupervisorView.criticalSectionLockCounts[5];
+        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_MODE]);
+        --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_MODE];
         return timestampValue - g_GameWindowView.timeOrigin;
     }
 
@@ -727,8 +729,8 @@ double GameWindowView::GetTimestamp()
         g_GameWindowView.timeOrigin = timestamp;
     timestampValue = g_GameWindowView.timeOrigin * 1000.0;
     timestampValue = (timestamp - timestampValue) / 1000.0;
-    LeaveCriticalSection(&g_MainSupervisorView.criticalSections[5]);
-    --g_MainSupervisorView.criticalSectionLockCounts[5];
+    LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_MODE]);
+    --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_MODE];
     return timestampValue;
 }
 
@@ -1195,26 +1197,27 @@ INT_PTR CALLBACK MainConfigurationDialogProc(
     HWND dialog, UINT message, WPARAM wparam, LPARAM lparam)
 {
     (void)lparam;
+    // Control IDs shared with src/th10.rc via src/resource.h.
     switch (message)
     {
     case WM_INITDIALOG:
-        SendMessageA(GetDlgItem(dialog, 202), BM_SETCHECK, BST_CHECKED, 0);
+        SendMessageA(GetDlgItem(dialog, IDC_MAIN_ASK_ALWAYS), BM_SETCHECK, BST_CHECKED, 0);
         return 0;
     case WM_COMMAND:
         switch (LOWORD(wparam))
         {
-        case 201:
-            if (IsDlgButtonChecked(dialog, 202) == BST_CHECKED)
-                g_MainSupervisorView.configuration.options |= 0x100;
+        case IDC_MAIN_FULLSCREEN:
+            if (IsDlgButtonChecked(dialog, IDC_MAIN_ASK_ALWAYS) == BST_CHECKED)
+                g_MainSupervisorView.configuration.options |= GAME_CONFIG_ASK_DISPLAY_MODE_ON_STARTUP;
             else
-                g_MainSupervisorView.configuration.options &= ~0x100u;
+                g_MainSupervisorView.configuration.options &= ~static_cast<unsigned int>(GAME_CONFIG_ASK_DISPLAY_MODE_ON_STARTUP);
             EndDialog(dialog, IDYES);
             break;
-        case 203:
-            if (IsDlgButtonChecked(dialog, 202) == BST_CHECKED)
-                g_MainSupervisorView.configuration.options |= 0x100;
+        case IDC_MAIN_WINDOWED:
+            if (IsDlgButtonChecked(dialog, IDC_MAIN_ASK_ALWAYS) == BST_CHECKED)
+                g_MainSupervisorView.configuration.options |= GAME_CONFIG_ASK_DISPLAY_MODE_ON_STARTUP;
             else
-                g_MainSupervisorView.configuration.options &= ~0x100u;
+                g_MainSupervisorView.configuration.options &= ~static_cast<unsigned int>(GAME_CONFIG_ASK_DISPLAY_MODE_ON_STARTUP);
             EndDialog(dialog, IDNO);
             break;
         default:
@@ -1334,11 +1337,11 @@ void DeleteFpsCounter(FpsCounterView *counter)
         th10::Chain *chain = th10::g_Chain;
         if (element != NULL)
         {
-            EnterCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-            ++g_MainSupervisorView.criticalSectionLockCounts[0];
+            EnterCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+            ++g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
             chain->UnregisterElem(element);
-            LeaveCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-            --g_MainSupervisorView.criticalSectionLockCounts[0];
+            LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+            --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
         }
         g_ReplayTimingSource = NULL;
         delete counter;

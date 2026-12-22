@@ -258,10 +258,10 @@ ZunBool __stdcall GameManagerUpdateBody(GameManager *manager)
         ResetGameStage();
         if ((g_GameConfigurationFlags491D78 & 0x10) != 0)
             reinterpret_cast<SoundPlayerView *>(g_MainSoundOwner)->
-                QueueCommand("dummy", 4, 0);
+                QueueCommand("dummy", SOUND_COMMAND_RELEASE_BGM, 0);
         else
             reinterpret_cast<SoundPlayerView *>(g_MainSoundOwner)->
-                QueueCommand("dummy", 3, 0);
+                QueueCommand("dummy", SOUND_COMMAND_STOP_BGM, 0);
         FrontEndPlayMusic(0, g_GameStageUpdate->musicIndex);
         int *secondVmId = &g_GameEffectUpdate->secondVmId;
         EnemyMarkPendingInterrupt(secondVmId);
@@ -382,9 +382,9 @@ namespace th10 { namespace leaf {
 int GamePrepareDummyMusic()
 {
     if ((g_GameConfigurationFlags491D78 & 0x10) != 0)
-        reinterpret_cast<SoundPlayerView *>(g_MainSoundOwner)->QueueCommand("dummy", 4, 0);
+        reinterpret_cast<SoundPlayerView *>(g_MainSoundOwner)->QueueCommand("dummy", SOUND_COMMAND_RELEASE_BGM, 0);
     else
-        reinterpret_cast<SoundPlayerView *>(g_MainSoundOwner)->QueueCommand("dummy", 3, 0);
+        reinterpret_cast<SoundPlayerView *>(g_MainSoundOwner)->QueueCommand("dummy", SOUND_COMMAND_STOP_BGM, 0);
     return 0;
 }
 
@@ -560,21 +560,21 @@ __declspec(noinline) void __stdcall GameCleanupOwner40AF00(
     th10::Chain *chain = th10::g_Chain;
     if (task != NULL)
     {
-        EnterCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-        ++g_MainSupervisorView.criticalSectionLockCounts[0];
+        EnterCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        ++g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
         chain->UnregisterElem(reinterpret_cast<th10::ChainElem *>(task));
-        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-        --g_MainSupervisorView.criticalSectionLockCounts[0];
+        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
     }
     task = owner->drawChain;
     chain = th10::g_Chain;
     if (task != NULL)
     {
-        EnterCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-        ++g_MainSupervisorView.criticalSectionLockCounts[0];
+        EnterCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        ++g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
         chain->UnregisterElem(reinterpret_cast<th10::ChainElem *>(task));
-        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-        --g_MainSupervisorView.criticalSectionLockCounts[0];
+        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
     }
     g_GameOwner4776FC = NULL;
 }
@@ -602,7 +602,7 @@ namespace th10 { namespace leaf {
 // Target 0x0040AE70 preloads bullet.anm and registers two chain callbacks.
 int GameOwner40AF90View::Initialize()
 {
-    bulletAnm = g_AnmRenderManagerView->PreloadAnm(7, "bullet.anm");
+    bulletAnm = g_AnmRenderManagerView->PreloadAnm(ANM_SLOT_BULLET, "bullet.anm");
     if (bulletAnm == NULL)
     {
         th10::g_GameErrorContext.Log(g_GameOwnerUiAnmErrorMessage);
@@ -832,29 +832,29 @@ void __stdcall GameManagerCleanup(GameManager *manager)
     th10::Chain *chain = th10::g_Chain;
     if (element != NULL)
     {
-        EnterCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-        ++g_MainSupervisorView.criticalSectionLockCounts[0];
+        EnterCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        ++g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
         chain->UnregisterElem(reinterpret_cast<th10::ChainElem *>(element));
-        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-        --g_MainSupervisorView.criticalSectionLockCounts[0];
+        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
     }
     element = manager->drawChain;
     chain = th10::g_Chain;
     if (element != NULL)
     {
-        EnterCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-        ++g_MainSupervisorView.criticalSectionLockCounts[0];
+        EnterCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        ++g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
         chain->UnregisterElem(reinterpret_cast<th10::ChainElem *>(element));
-        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[0]);
-        --g_MainSupervisorView.criticalSectionLockCounts[0];
+        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
     }
     g_GameManager = NULL;
     if ((g_GameStartupState.runtimeFlags & 0x22u) == 0)
     {
         if ((g_GameConfigurationFlags491D78 & 0x10u) != 0)
-            FrontEndQueueSoundCommand("dummy", 4, 0);
+            FrontEndQueueSoundCommand("dummy", SOUND_COMMAND_RELEASE_BGM, 0);
         else
-            FrontEndQueueSoundCommand("dummy", 3, 0);
+            FrontEndQueueSoundCommand("dummy", SOUND_COMMAND_STOP_BGM, 0);
     }
     unsigned int finalFlags = g_GameStartupState.runtimeFlags;
     g_GameStartupCounter = 1;
