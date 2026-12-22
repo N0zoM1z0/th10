@@ -15,11 +15,13 @@ import linked_worker_member_eh as eh
 
 class Image:
     image_base = 0
-    def __init__(self, handler, frame, destructor, stop, vtable):
+    def __init__(self, handler, frame, destructor, stop, vtable, member=0xd0):
         self.sections = [SimpleNamespace(rva=0x1000, virtual_size=0x1000, characteristics=0x60000020),
                          SimpleNamespace(rva=0x3000, virtual_size=0x24, characteristics=0x40000040)]
-        action = handler - 14
-        cleanup = b'\x8b\x4d\x04\x81\xc1' + struct.pack('<I', 0xd0) + b'\xe9' + struct.pack('<i', destructor-handler)
+        short = -0x80 <= member < 0x80
+        action = handler - (11 if short else 14)
+        add = b'\x83\xc1' + struct.pack('<b', member) if short else b'\x81\xc1' + struct.pack('<I', member)
+        cleanup = b'\x8b\x4d\x04' + add + b'\xe9' + struct.pack('<i', destructor-handler)
         dispatch = b'\xb8' + struct.pack('<I', 0x3008) + b'\xe9' + struct.pack('<i', frame-handler-10)
         # Generic virtual destructor: restore vptr, call Stop, restore register.
         dtor = b'\x56\x8b\xf1\xc7\x01' + struct.pack('<I', vtable) + b'\xe8' + struct.pack('<i', stop-destructor-14) + b'\x5e\xc3'
@@ -147,7 +149,32 @@ def main():
         try: bind(f)
         except LinkedImageError as error: assert 'saved-this/member' in str(error)
         else: raise AssertionError('accepted Ending offset for FrontEnd '+side)
-    print(f'Worker-member EH:5 synthetic positives and{len(controls)+2} strict rejection controls pass')
+    # SptTestView: imm8 member offset (11-byte cleanup, 21-byte region) and the
+    # handler immediate at prologue offset 9.
+    def spt(member=0x10):
+        f = fixture()
+        symbol = '??1SptTestView@@QAE@XZ'
+        f['unit']['symbol'] = f['parent']['symbol'] = symbol
+        f['field'].update(symbol='__ehhandler$'+symbol, offset=9)
+        f['statics'][0]['symbol'] = '__ehhandler$'+symbol
+        f['pdb']['contributions'][0].update(section_offset=0x10e-11, size=21)
+        f['native'] = Image(0x110e,0x1800,0x1820,0x1860,0x3600,member)
+        f['target'] = Image(0x120e,0x1900,0x1810,0x1850,0x3500,member)
+        return f
+    result = bind(spt())
+    assert result['candidate']['region_bytes'] == result['target']['region_bytes'] == 21
+    assert result['candidate']['member_offset'] == 0x10
+    spt_controls = [
+        ('spt-offset-3', lambda f:f['field'].update(offset=3), 'separate DIR32'),
+        ('spt-long-region', lambda f:f['pdb']['contributions'][0].update(size=24), 'complete 21-byte'),
+        ('spt-imm32-cleanup', lambda f:(f.update(native=Image(0x110e,0x1800,0x1820,0x1860,0x3600,0xd0))), 'state/action'),
+    ]
+    for name,mutate,message in spt_controls:
+        f=spt();mutate(f)
+        try:bind(f)
+        except LinkedImageError as error: assert message in str(error),(name,str(error))
+        else:raise AssertionError('accepted '+name)
+    print(f'Worker-member EH:6 synthetic positives and{len(controls)+2+len(spt_controls)} strict rejection controls pass')
 
 
 if __name__=='__main__': main()

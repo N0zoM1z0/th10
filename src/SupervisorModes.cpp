@@ -7,6 +7,7 @@
 #include "Ending.hpp"
 #include "InputPolling.hpp"
 #include "Sound.hpp"
+#include "StageScript.hpp"
 #include <new>
 
 extern void ReleaseModeOwners();
@@ -167,11 +168,50 @@ int __fastcall MainSupervisorView::OnUpdate(MainSupervisorView *supervisor)
 }
 
 // Target420470..42053B is the real address escape of the calculation callback.
-// Unreconstructed callback addresses remain declarations rather than stubs.
+// MainAddedCallback and MainDrawLateCallback are defined elsewhere.
 extern int __fastcall MainAddedCallback(MainSupervisorView *supervisor);
-extern int __fastcall MainDrawCallback(MainSupervisorView *supervisor);
 extern int MainDrawLateCallback();
-extern int MainDrawFinalCallback();
+
+// Target420000/177: first draw-chain callback. It resets the ANM render-state
+// cache, installs the secondary camera record as the active viewport, and
+// clears the back buffer to the supervisor's clear colour.
+int __fastcall MainDrawCallback(MainSupervisorView *supervisor)
+{
+    AnmRenderManagerView *manager = g_AnmRenderManagerView;
+    manager->currentSprite = NULL;
+    manager->currentTexture = NULL;
+    manager->currentColorOperation = 0xff;
+    manager->currentBlendMode = 3;
+    manager->currentZWrite = 0xff;
+    manager->currentCameraMode = 0xff;
+    manager->useMixColor = 0;
+    manager->mixColor.value = 0x80808080;
+    manager->currentTextureFilter = 0xff;
+    manager->screenShakeY = 0.0f;
+    manager->screenShakeX = 0.0f;
+    manager->currentVertexShader = 0xff;
+
+    MainCameraRecordView *camera = &supervisor->cameraRecords[1];
+    supervisor->activeViewport = &camera->prefix;
+    reinterpret_cast<StageCameraStateView *>(camera)->ConfigureCamera();
+    supervisor->d3dDevice->vtable->SetViewport(supervisor->d3dDevice,
+        &supervisor->activeViewport->viewport);
+    supervisor->viewportConfigured = 1;
+    MainD3d9DeviceView *device = g_MainSupervisorView.d3dDevice;
+    device->vtable->Clear(device, 0, NULL, 1, g_MainSupervisorView.clearColor, 1.0f, 0);
+    return 1;
+}
+
+// Target4200D0/39: last draw-chain callback. Flushes queued vertices and
+// clears the primary camera record's screen shake.
+int MainDrawFinalCallback()
+{
+    g_AnmRenderManagerView->FlushVertexBuffer();
+    g_MainSupervisorView.cameraRecords[0].screenShakeX = 0.0f;
+    g_MainSupervisorView.cameraRecords[0].screenShakeY = 0.0f;
+    return 1;
+}
+
 int MainRegisterChain()
 {
     g_MainSupervisorView.currentGameMode = SUPERVISOR_MODE_UNINITIALIZED;

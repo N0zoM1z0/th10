@@ -1,6 +1,7 @@
 #include "AnmLoadedStartScript.hpp"
 #include "EnemyLaserType1.hpp"
 #include "ItemManager.hpp"
+#include <math.h>
 
 // Target41F400, slot14h / RET4 / integer EAX count. Count every segment;
 // only the outer16-unit rectangle permits animation or nested item creation.
@@ -59,4 +60,36 @@ int EnemyLaserType1View::Clear(int spawnItems)
     }
     state = 1;
     return count;
+}
+
+// Rotate X/Y into laser-local space; the caller keeps the relative copy.
+static void RotateType1Point(AnmFloat3View *result,
+    const AnmFloat3View *position, float angle)
+{
+    const double inverseAngle = -static_cast<double>(angle);
+    float sine = static_cast<float>(sin(inverseAngle));
+    float cosine = static_cast<float>(cos(inverseAngle));
+    result->x = static_cast<float>(position->x * cosine - sine * position->y);
+    result->y = static_cast<float>(sine * position->x + cosine * position->y);
+}
+
+// Target41F670, slot20h / RET8: does a circle of the given radius overlap the
+// laser rectangle? In laser-local space the beam spans [0, length] along X and
+// [-width/2, width/2] along Y. Returns 2 on overlap, matching the Type0 point
+// check. Unordered compares do not reject.
+int EnemyLaserType1View::CheckPoint(EnemyLaserVectorView *point, float radius)
+{
+    AnmFloat3View rotated(point->x - position.x, point->y - position.y,
+        point->z - position.z);
+    AnmFloat3View lower = rotated;
+    RotateType1Point(&rotated, &lower, angle);
+    lower.x = rotated.x - radius;
+    lower.y = rotated.y - radius;
+    AnmFloat3View upper;
+    upper.x = rotated.x + radius;
+    upper.y = rotated.y + radius;
+    if (!(lower.x > length) && !(width * 0.5f < lower.y) &&
+        !(upper.x < 0.0f) && !(width * -0.5f > upper.y))
+        return 2;
+    return 0;
 }

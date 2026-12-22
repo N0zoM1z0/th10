@@ -18,7 +18,16 @@ PARENT_SYMBOL = '??0EndingTextVmView@@QAE@PAE@Z'
 PARENT_MEMBERS = {
     PARENT_SYMBOL: 0xd0,
     '??1FrontEndControllerView@@QAE@XZ': 0x5ab0,
+    '??1SptTestView@@QAE@XZ': 0x10,
 }
+# Offset of the handler immediate in the parent prologue. Most parents push it
+# first (push -1; push handler); SptTestView loads fs:[0] before the pushes.
+HANDLER_FIELD_OFFSETS = {'??1SptTestView@@QAE@XZ': 9}
+
+
+def cleanup_bytes(member_offset):
+    """mov ecx,[ebp+4]; add ecx,member (imm8 or imm32); jmp destructor."""
+    return 11 if -0x80 <= member_offset < 0x80 else 14
 STOP_SYMBOL = '?Stop@ScriptViewerWorkerView@@QAEXXZ'
 VTABLE_SYMBOL = '??_7ScriptViewerWorkerView@@6B@'
 DESTRUCTOR_SYMBOL = '??1ScriptViewerWorkerView@@UAE@XZ'
@@ -35,7 +44,8 @@ def worker_member_eh_selector(unit, field):
     require(unit.get('symbol') in PARENT_MEMBERS, 'unsupported parent')
     require(field.get('type') == 'DIR32' and not field.get('local', False)
             and field.get('addend', 0) == 0
-            and int(field.get('width', 4)) == 4 and int(field.get('offset', 3)) == 3
+            and int(field.get('width', 4)) == 4
+            and int(field.get('offset', 3)) == HANDLER_FIELD_OFFSETS.get(unit.get('symbol'), 3)
             and 'allocation_eh_handler' not in field and 'stack_file_eh_handler' not in field
             and not any(k.startswith('static_') for k in field), 'separate DIR32 entry required')
     require(field.get('symbol') == '__ehhandler$' + str(unit.get('symbol')), 'parent symbol differs')
@@ -59,7 +69,8 @@ def section_range(image, address, size, code):
 
 
 def protocol(image, handler, frame_handler, destructor, member_offset):
-    section_range(image, handler-14, 24, True)
+    cleanup = cleanup_bytes(member_offset)
+    section_range(image, handler-cleanup, cleanup+10, True)
     decoder = Cs(CS_ARCH_X86, CS_MODE_32); decoder.detail = True
     instructions = list(decoder.disasm(image.read_address(handler, 10), handler))
     require(len(instructions) == 2 and [i.size for i in instructions] == [5,5]
@@ -76,9 +87,9 @@ def protocol(image, handler, frame_handler, destructor, member_offset):
             (0x19930520,1,0,0,0,0), 'FuncInfo is not the supported one-state shape')
     section_range(image, header[2], 8, False)
     state, action = struct.unpack('<iI',image.read_address(header[2],8))
-    require(state == -1 and action == handler-14, 'unwind state/action differs')
-    action_code = list(decoder.disasm(image.read_address(action,14),action))
-    require(len(action_code) == 3 and [i.size for i in action_code] == [3,6,5]
+    require(state == -1 and action == handler-cleanup, 'unwind state/action differs')
+    action_code = list(decoder.disasm(image.read_address(action,cleanup),action))
+    require(len(action_code) == 3 and [i.size for i in action_code] == [3,cleanup-8,5]
             and [i.mnemonic for i in action_code] == ['mov','add','jmp'], 'cleanup instruction shape differs')
     load, member, tail = action_code
     require(load.operands[0].reg == X86_REG_ECX and load.operands[1].type == X86_OP_MEM
@@ -90,7 +101,7 @@ def protocol(image, handler, frame_handler, destructor, member_offset):
             'saved-this/member/destructor-tail protocol differs')
     return {'handler':hex(handler),'unwind_action':hex(action),'func_info':hex(info),
             'unwind_map':hex(header[2]),'saved_this_offset':4,'member_offset':member_offset,
-            'region_bytes':24,'unwind_states':1,'func_info_bytes':28}
+            'region_bytes':cleanup+10,'unwind_states':1,'func_info_bytes':28}
 
 
 def destructor_identity(unit, directory, publics, aliases):
@@ -160,8 +171,9 @@ def worker_member_eh_target(unit, field, directory, image, publics, aliases,
     require(len(matches) == 1, 'generated region lacks a unique PDB contribution')
     contribution = matches[0]
     require(int(contribution['characteristics']) & 0x20000020 == 0x20000020, 'PDB generated region is not code')
-    require(contribution['section_offset']+14 == row['section_offset'] and contribution['size'] == 24,
-            'generated contribution is not the complete 24-byte region')
+    cleanup = cleanup_bytes(PARENT_MEMBERS[unit['symbol']])
+    require(contribution['section_offset']+cleanup == row['section_offset'] and contribution['size'] == cleanup+10,
+            f'generated contribution is not the complete {cleanup+10}-byte region')
     require(contribution['module_index'] == parent['pdb_module_index']
             and str(contribution['object']).lower() == str(parent['pdb_object']).lower(), 'handler leaves its parent PDB object')
     modules = [m for m in pdb['modules'] if m['index'] == contribution['module_index']]

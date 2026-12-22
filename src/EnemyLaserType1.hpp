@@ -13,7 +13,7 @@ struct EnemyLaserType1View
     virtual int Clear(int spawnItems);
     virtual int CheckCollisionBox(EnemyLaserVectorView *, EnemyLaserVectorView *, int);
     virtual int CheckCollisionCircle(EnemyLaserVectorView *, float, int);
-    virtual void UnknownSlot20();
+    virtual int CheckPoint(EnemyLaserVectorView *point, float radius);
 
     void *previous;
     void *next;
