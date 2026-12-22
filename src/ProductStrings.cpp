@@ -2,9 +2,6 @@
 // Pure C++ definitions replacing the CONST/.rdata section of ProductData.asm.
 // All Japanese strings are Shift-JIS encoded literals with UTF-8 comments.
 
-float g_EnemyCancelHalfScale = 0.5f;
-float g_EnemyCancelHighThreshold = 64.0f;
-float g_EnemyCancelUpperThreshold = 32.0f;
 
 namespace th10 { char TH_ERR_DATA_CORRUPTED[] = "\x83""f\x81[\x83^\x82\xaa\x89\xf3\x82\xea\x82\xc4\x82\xa2\x82\xdc\x82\xb7\r\n"; }  // データが壊れています\r\n
 char g_GameOwnerBulletAnmErrorMessage[] = "\x93G\x92""e\x83""f\x81[\x83^\x82\xaa\x8c\xa9\x82\xc2\x82\xa9\x82\xe8\x82\xdc\x82\xb9\x82\xf1\x81""B\x83""f\x81[\x83^\x82\xaa\x89\xf3\x82\xea\x82\xc4\x82\xa2\x82\xdc\x82\xb7\r\n";  // 敵弾データが見つかりません。データが壊れています\r\n

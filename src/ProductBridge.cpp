@@ -8,7 +8,6 @@
 // 3. Virtual method dispatch for EnemyLaserConstructionBaseView,
 //    EnemyLaserType0StorageView, and EnemyLaserType1StorageView to their
 //    exact implementations in Laser*.cpp / EnemyLaser.cpp / DecomphelpLeafAccessors.cpp.
-// 4. Cancel-effect helpers used by EnemyCancelManagerView::CancelAllBullets.
 
 #include <math.h>
 #include <stdlib.h>
@@ -20,7 +19,6 @@
 #include "EnemyLaserLine.hpp"
 #include "EnemyLaserType1.hpp"
 #include "GameUiVmInterrupts.hpp"
-#include "ItemManager.hpp"
 #include "Player.hpp"
 #include "ScriptViewerOwners.hpp"
 #include "StageScript.hpp"
@@ -85,7 +83,6 @@ extern int g_StageScriptGlobal4923A8;
 extern float g_TransitionShakeX;
 extern float g_TransitionShakeY;
 extern SptTestView *g_SptTestView;
-extern ItemManagerView *g_ItemManager;
 
 struct GameChainOwnerView;
 struct GameAdditionalChainView;
@@ -507,35 +504,4 @@ int EnemyLaserType1StorageView::CheckPoint(EnemyLaserVectorView *point, float ra
         return 2;
     }
     return 0;
-}
-
-// ---------------------------------------------------------------------------
-// 4. Cancel-effect helpers referenced by EnemyCancelManagerView::CancelAllBullets
-// ---------------------------------------------------------------------------
-void EnemySpawnCancelEffect(
-    float *position, int kind, int color, float angle, float scale)
-{
-    if (g_ItemManager != NULL)
-    {
-        g_ItemManager->Spawn(
-            reinterpret_cast<const AnmFloat3View *>(position),
-            kind, color, angle, scale);
-    }
-}
-
-int *EnemyCreateCancelVm(void *resource)
-{
-    static int s_vmId = 0;
-    s_vmId = 0;
-    (void)resource;
-    return &s_vmId;
-}
-
-int EnemyResolveCancelVm(int id)
-{
-    if (g_AnmRenderManagerView == NULL)
-        return 0;
-    AnmVmIdView vmId;
-    vmId.value = id;
-    return reinterpret_cast<int>(g_AnmRenderManagerView->FindVm(vmId));
 }

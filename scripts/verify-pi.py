@@ -5,7 +5,7 @@ Checks:
 1. Map displacement AND independent PE section table cross-check
    (pe.get_section_by_rva) between build/windows-i386/th10.exe and
    build/windows-i386/th10-reordered.exe across .text, .rdata, and .data.
-2. Fail-closed shared-storage identity for ALL 65 /alternatename alias
+2. Fail-closed shared-storage identity for ALL 62 /alternatename alias
    bindings declared in src/ProductGlobals.cpp (plus core alias groups) in
    both builds.
 3. Contiguous struct-interior offset preservation across reordered links
@@ -34,7 +34,7 @@ GLOBALS_CPP = ROOT / "src" / "ProductGlobals.cpp"
 SOUND_CPP = ROOT / "src" / "Sound.cpp"
 
 IMAGE_REL_BASED_HIGHLOW = 3
-EXPECTED_PRAGMA_COUNT = 65
+EXPECTED_PRAGMA_COUNT = 62
 
 
 def parse_map(map_path: Path) -> dict[str, tuple[int, int]]:

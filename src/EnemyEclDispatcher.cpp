@@ -278,85 +278,10 @@ __declspec(noinline) void EnemyInitializePositionInterpolation(
     timer.subframe = 0.0f;
     timer.previous = -1;
 }
-extern void EnemySpawnCancelEffect(
-    float *position, int kind, int color, float angle, float scale);
-extern int *EnemyCreateCancelVm(void *resource);
-extern int EnemyResolveCancelVm(int id);
-extern float g_EnemyCancelHalfScale;
 extern float g_EnemyPlayfieldMinX;
 extern float g_EnemyPlayfieldMaxX;
 extern float g_EnemyPlayfieldMinY;
 extern float g_EnemyPlayfieldMaxY;
-extern float g_EnemyCancelHighThreshold;
-extern float g_EnemyCancelUpperThreshold;
-extern unsigned int g_EnemyCancelColorHigh[];
-extern unsigned int g_EnemyCancelColorMid[];
-extern unsigned int g_EnemyCancelColorLow[];
-
-// The bullet stores its sprite in the embedded ANM VM at full record +0x39C.
-// The sprite's width at +0x34 selects the cancel color palette, and the
-// newly created effect VM stores its primary color at +0x2FC.
-typedef char EnemyCancelSpriteWidthAndColorLayout[
-    (offsetof(BulletRuntimeView, vm) +
-     offsetof(AnmVmView, loadedSprite) == 0x39c &&
-     offsetof(AnmSpriteView, width) == 0x34 &&
-     offsetof(AnmVmView, primaryColor) == 0x2fc) ? 1 : -1];
-
-__declspec(noinline) unsigned int EnemyCancelManagerView::CancelAllBullets(int mode)
-{
-    AnmFloat3View halfSize = cancelSize * g_EnemyCancelHalfScale;
-    AnmFloat3View minimum = cancelCenter - halfSize;
-    AnmFloat3View maximum = cancelCenter + halfSize;
-    unsigned char *bullet = bulletStorage;
-    for (int remaining = 2000; remaining != 0;
-         --remaining, bullet += 0x7f0) {
-        BulletRuntimeView *record = reinterpret_cast<BulletRuntimeView *>(bullet);
-        short state = record->state;
-        if (state == 0 || state == 3) {
-            continue;
-        }
-
-        float *position = &record->position.x;
-        float radiusX =
-            record->collisionWidth *
-            g_EnemyCancelHalfScale;
-        float radiusY =
-            record->collisionHeight *
-            g_EnemyCancelHalfScale;
-        if (minimum.x <= position[0] + radiusX &&
-            position[0] - radiusX <= maximum.x &&
-            minimum.y <= position[1] + radiusY &&
-            position[1] - radiusY <= maximum.y) {
-            record->flags |= 8;
-            if (mode != 0) {
-                EnemySpawnCancelEffect(
-                    position, 8, -1, -1.5707964f, 0.6f);
-            }
-
-            int *vmId = EnemyCreateCancelVm(primaryEnemyResource);
-            int vm = EnemyResolveCancelVm(*vmId);
-            AnmSpriteView *colorOwner = record->vm.loadedSprite;
-            if (colorOwner != 0) {
-                float value = colorOwner->width;
-                short colorIndex =
-                    record->color;
-                unsigned int color;
-                if (value > g_EnemyCancelHighThreshold) {
-                    color = g_EnemyCancelColorHigh[colorIndex];
-                }
-                else if (value > g_EnemyCancelUpperThreshold) {
-                    color = g_EnemyCancelColorMid[colorIndex];
-                }
-                else {
-                    color = g_EnemyCancelColorLow[colorIndex];
-                }
-                reinterpret_cast<AnmVmView *>(vm)->primaryColor.value = color;
-            }
-            record->unknown450 = 0;
-        }
-    }
-    return 0;
-}
 
 struct EnemyBulletPositionView
 {

@@ -122,7 +122,7 @@ Observed results (`th10.exe` @ `0x00400000` vs `th10-reordered.exe` @ `0x0050000
   section ownership independently cross-checked against both the `.map` file
   and the PE section table.
 - **Shared-storage identity**: all alias groups (`AnmRenderManager`,
-  `Difficulty`, `CriticalSections`, `PlayfieldBottom`) and all 65
+  `Difficulty`, `CriticalSections`, `PlayfieldBottom`) and all 62
   `/alternatename` pragmas in `src/ProductGlobals.cpp` resolve fail-closed to
   identical addresses within each build.
 - **Struct-interior & contiguous table contracts**: all 13 checked struct

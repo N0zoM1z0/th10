@@ -2831,8 +2831,13 @@ them changed an exact unit's bytes.
   into the product; no other source uses retail data addresses as pointers.
   Position-independence checks miss this class because a literal carries no
   relocation.
-- `EnemyCreateCancelVm` in `ProductBridge.cpp` is still a fake static-zero stub
-  that would dereference NULL, but `CancelAllBullets` has no product caller.
+- `EnemyCancelManagerView::CancelAllBullets` in `EnemyEclDispatcher.cpp` was a
+  stale duplicate of retail 0x00408210, whose exact owner is
+  `BulletManagerView::CancelBulletsInArea` (`BulletCancelArea.cpp`, called by
+  the ECL dispatcher). The duplicate used wrong size thresholds (64/32 instead
+  of 16/32) and fake `ProductBridge.cpp` helpers (`EnemyCreateCancelVm`
+  returned a static zero id, so the effect colour write hit NULL). It had no
+  caller and was removed with its helpers and constants on 2026-12-22.
 
 Replay check ([REPLAY_TESTING.md](REPLAY_TESTING.md)): 13 public replays from
 the Gensokyo Replay Archive mirror, every shot type, all difficulties and

@@ -15,7 +15,6 @@ struct EnemyCancelManagerView
     unsigned char bulletStorage[0x3e0af0];
     void *primaryEnemyResource;
 
-    __declspec(noinline) unsigned int CancelAllBullets(int mode);
     __declspec(noinline) unsigned int CancelBulletPattern(
         const PlayerFloat3 *position, float radius, int mode, int flags);
 };

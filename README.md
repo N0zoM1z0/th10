@@ -246,9 +246,11 @@ Contributions and feedback are welcome:
   replays, or contribute replays that desynchronize from retail.
 - **Semantics and readable code.** Improve remaining field/helper names, types,
   and comments while keeping affected exact units and PI layout checks green.
-- **Product closure.** Replace the remaining product bridge placeholders (such
-  as `EnemyCreateCancelVm` in [src/ProductBridge.cpp](src/ProductBridge.cpp))
-  and compare replay files and `scoreth10.dat` written by both executables.
+- **Product closure.** Bring the functions still hand-written in
+  [src/ProductBridge.cpp](src/ProductBridge.cpp) (retail `0x00420000`,
+  `0x004200D0`, `0x0042BC30`, `0x0042BE10`, and the Type1 laser point check
+  `0x0041F670`) into the ledger as exact units, and compare replay files and
+  `scoreth10.dat` written by both executables.
 
 ## Credits
 
