@@ -15,18 +15,13 @@ compiler (`13.10.6030`, whole-program `/GL` + `/LTCG`). A function counts as
 exact only when its complete comparison extent — code bytes, switch tables,
 literal data, and all relocations — cold-builds byte-identical to the original.
 
-<!--
-  YouTube playthrough: replace VIDEO_ID and the caption, then remove this comment.
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=VIDEO_ID">
-    <img src="https://i.ytimg.com/vi/VIDEO_ID/maxresdefault.jpg" width="640" alt="Watch the TH10 reconstruction playthrough on YouTube">
+  <a href="https://www.youtube.com/watch?v=Eax05zr1s1E">
+    <img src="https://i.ytimg.com/vi/Eax05zr1s1E/maxresdefault.jpg" width="640" alt="Watch Marisa's TH10 Lunatic Stages 1–4 run on YouTube">
   </a>
 </p>
 
-[▶ Watch on YouTube](https://youtu.be/VIDEO_ID) · CHARACTER · Full game (Stages 1–6) · DIFFICULTY · Player invincibility practice launcher enabled
--->
-
-<p align="center"><em>▶ YouTube playthrough — coming soon</em></p>
+[▶ Watch on YouTube](https://youtu.be/Eax05zr1s1E) · Marisa Kirisame (Magic User, MarisaC) · Stages 1–4 · Lunatic · Player invincibility practice launcher enabled
 
 <p align="center">
   <img
@@ -267,7 +262,8 @@ files and assets belong to their creator.
 ### Reconstruction, references, and testing
 
 - **N0zoM1z0** maintains the reconstruction and supplied the Japanese v1.00a
-  reference installation and Windows playtesting. AI coding agents assisted
+  reference installation, Windows playtesting, and the Marisa Lunatic
+  playthrough recording. AI coding agents assisted
   with source recovery, tooling, and verification
   ([repository history](https://github.com/N0zoM1z0/th10/commits/main/)).
 - **levzzz and the [th10-decomp](https://github.com/levzzz5154/th10-decomp)
