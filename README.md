@@ -57,7 +57,7 @@ folder. To verify the downloaded archive, open PowerShell in the download
 folder and compare the hash with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\th10-reconstruction-preview-windows-x86-2026.12.21.zip
+Get-FileHash -Algorithm SHA256 .\th10-reconstruction-preview-windows-x86-2026.12.22.zip
 ```
 
 You can also verify the adjacent playable binary before launching practice mode
