@@ -10,9 +10,9 @@ namespace
 // 0x400000. PlayerHandleCollisionHit (target 0x00426CF0) is the only owner
 // that moves the player into the hit state for bullets, lasers and enemy
 // contact. It takes one stack Player pointer and returns with RET 4.
-const DWORD CollisionHit = 0x00435770;
+const DWORD CollisionHit = 0x00435850;
 const BYTE ExpectedEntry[] = {0x83, 0xEC, 0x14, 0x8B, 0x0D, 0x40, 0xE3, 0x45, 0x00};
-const char ExpectedSha256[] = "2ab8f229cf4f1e993d19014b338ba476c428a41a678108a7c14c18cf41928b07";
+const char ExpectedSha256[] = "90a257b5ffe0e5a57b99f307e680a6d52d1ef60f7d2607db46585b3cad242f9c";
 
 bool VerifyImage(HANDLE file)
 {

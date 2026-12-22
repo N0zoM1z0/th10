@@ -63,7 +63,7 @@ TH10_GAME_DIR=/path/to/th10 scripts/repo-python scripts/runtime/replay-suite.py 
 The reviewed build `2ab8f229…` is staged with `Play TH10.cmd`,
 `Practice TH10.cmd` and `th10-practice.exe` (see README "Play on Windows").
 The practice launcher returns early from `PlayerHandleCollisionHit`
-(product 0x435770) in the suspended child after checking the PE's SHA-256 and
+(product 0x435850) in the suspended child after checking the PE's SHA-256 and
 entry bytes. Each link changes the PE timestamp, so a new build needs a new
 pin in [practice-launcher.cpp](../scripts/windows/practice-launcher.cpp).
 
