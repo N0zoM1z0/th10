@@ -4,3 +4,10 @@
 # residual: hex byte offsets (ranges) that differ from the original after the
 # candidate's link-resolved fields are masked. Record changes with --update or
 # --add rather than by hand.
+
+[frontier.laser-type1-check-point]
+function = "EnemyLaserType1View::CheckPoint"
+unit = "laser-type1-check-point"
+candidate_size = 222
+target_sha256 = "deac61a529943758798cceeb1adf22ffdac1070c5b6c55ef353db5f450f9a9d0"
+residual = ["D", "F-4A", "52", "56", "58-61", "65", "67-94", "96-97", "9C-AB", "B0-BB", "C0-E1"]

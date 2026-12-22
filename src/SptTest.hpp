@@ -29,6 +29,7 @@ struct SptTestView
     ~SptTestView();
     __declspec(noinline) int RegisterTasks();
     void ClearScriptNames();
+    int LoadScript();
     int Draw();
     int Update();
 };

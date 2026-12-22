@@ -588,6 +588,7 @@ address,origin,subsystem,disposition,confidence,evidence_id
 0x0041EB00,authored_game,GameUnassigned,authored,medium,target-authored-data-and-edge-2026-09-17
 0x0041EFA0,authored_game,GameUnassigned,authored,medium,target-authored-neighbor-and-global-2026-09-17
 0x0041F400,authored_game,GameUnassigned,authored,medium,target-authored-neighbor-and-global-2026-09-17
+0x0041F670,authored_game,GameUnassigned,authored,medium,product-bridge-closure-2026-12-22
 0x0041F7A0,authored_game,GameUnassigned,authored,medium,target-ida-reviewed-middle-game-2026-09-17
 0x0041F800,authored_game,GameUnassigned,authored,medium,target-ida-reviewed-game-component-2026-09-17
 0x0041F820,unknown,,indeterminate,unknown,decomphelp-leaf-corroboration-2026-09-29
@@ -610,7 +611,9 @@ address,origin,subsystem,disposition,confidence,evidence_id
 0x0041FF40,unknown,,indeterminate,unknown,decomphelp-leaf-corroboration-2026-09-29
 0x0041FF60,unknown,Main,indeterminate,unknown,main-lifetime-20261029-implicit-destruction-origin-indeterminate
 0x0041FF80,authored_game,GameUnassigned,authored,medium,target-authored-call-and-globals-2026-09-17
+0x00420000,authored_game,GameUnassigned,authored,medium,product-bridge-closure-2026-12-22
 0x004200C0,unknown,,indeterminate,unknown,decomphelp-leaf-corroboration-2026-09-29
+0x004200D0,authored_game,GameUnassigned,authored,medium,product-bridge-closure-2026-12-22
 0x00420100,authored_game,GameUnassigned,authored,medium,target-authored-data-and-edge-2026-09-17
 0x004201B0,authored_game,GameUnassigned,authored,medium,target-ida-game-input-chain-2026-09-17
 0x00420270,authored_game,GameUnassigned,authored,medium,target-authored-call-and-globals-2026-09-17
@@ -806,6 +809,9 @@ address,origin,subsystem,disposition,confidence,evidence_id
 0x0042BAD0,authored_game,SptTest,authored,high,spt-test-helpers-complete-owner-2026-10-25
 0x0042BB30,authored_game,SptTest,authored,high,spt-test-helpers-complete-owner-2026-10-25
 0x0042BBD0,authored_game,SptTest,authored,high,spt-test-helpers-complete-owner-2026-10-25
+0x0042BC30,authored_game,SptTest,authored,medium,product-bridge-closure-2026-12-22
+0x0042BE10,authored_game,SptTest,authored,medium,product-bridge-closure-2026-12-22
+0x0042BE20,authored_game,SptTest,authored,medium,product-bridge-closure-2026-12-22
 0x0042BF30,authored_game,SptTest,authored,high,spt-test-helpers-complete-owner-2026-10-25
 0x0042BFC0,authored_game,SptTest,authored,high,spt-test-update-factory-complete-owner-2026-10-25
 0x0042C360,authored_game,GameUnassigned,authored,medium,target-authored-data-and-edge-2026-09-17

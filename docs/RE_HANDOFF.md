@@ -67,11 +67,27 @@ The practice launcher returns early from `PlayerHandleCollisionHit`
 entry bytes. Each link changes the PE timestamp, so a new build needs a new
 pin in [practice-launcher.cpp](../scripts/windows/practice-launcher.cpp).
 
-Open product items: five functions are still hand-written in
-`ProductBridge.cpp` and absent from the ledger (retail 0x00420000,
-0x004200D0, 0x0042BC30, 0x0042BE10 and the Type1 laser point check
-0x0041F670); replay recording/saving and score.dat round-trips with retail
-are not yet compared.
+The functions `ProductBridge.cpp` used to hand-write are now natural source
+and ledgered (see [Product bridge closure](KNOWLEDGE_BASE.md#product-bridge-closure-and-save-file-parity-2026-12-22)):
+`main-draw-callback`, `main-draw-final-callback`, `spt-test-destructor`,
+`spt-test-load-callback` and `spt-test-load-script` are exact. The bridge now
+only forwards placeholder names and laser vtable slots. Save files are
+covered too: product-saved replays play identically on retail and
+`scoreth10.dat` round-trips between the two executables.
+
+Open items:
+
+- Frontier `laser-type1-check-point` (`EnemyLaserType1View::CheckPoint`,
+  0x0041F670): same instructions, swapped stack slots for the relative vector
+  and its copy. Reproduce with
+  `scripts/repo-python scripts/check-frontier.py laser-type1-check-point`.
+- Untracked `.text` gap functions: 0x0041F760, 0x0041F780 and 0x0042BDD0
+  (unreferenced), and the SptTest delete helpers 0x0042BF80/0x0042BFA0.
+- `scripts/validate-tracking.py` stops on ten older ledger inconsistencies
+  (source-mapping names at 0x00401DE0, 0x004073E0, 0x0041C510; units
+  `enemy-laser-spawn`, `bullet-spawn-pattern-exact`, `anm-vm-initialize-private`,
+  `enemy-invalidate-spell-bonus`; `matches.csv` order; 0x00401260). None
+  involve the functions added on 2026-12-22.
 
 ## Authored exact backlog complete
 

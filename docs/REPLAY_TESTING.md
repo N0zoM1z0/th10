@@ -66,6 +66,20 @@ run matched the ordinary retail trace for all 76,966 gameplay frames of a
 six-stage Normal replay. Throughput is limited by the debugger round trip
 and host load; a full game takes about 10 to 16 minutes per run.
 
+## Save files
+
+`scripts/runtime/score-file.py` decodes `scoreth10.dat` (header, decrypt,
+LZSS, per-record checksums) and compares two files record by record. Run
+both executables from the same starting score file through the same short
+flow (start a game, pause, return to title; the file is written on the return
+to title), then give each the other's output. Matching files differ only in
+the played-frame counter `CR[n] +0x4C4`; a loaded file keeps every record and
+only gains a session (+0x4C0).
+
+Replays saved by the product (game over, "save replay", slot 1, default
+name) go through the same suite as public replays: `rpy-stages.py` reads the
+stage table and both executables must play the file identically.
+
 ## Results (2026-12-21)
 
 Public replays from the Gensokyo Replay Archive mirror

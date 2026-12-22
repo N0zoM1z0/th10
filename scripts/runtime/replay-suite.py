@@ -79,8 +79,11 @@ def main():
     failures = 0
     for replay in replays:
         name = replay.stem
-        result = subprocess.run([sys.executable, str(COMPARE), str(reference_root / name / 'trace.txt'),
-                                 str(args.out / 'candidate' / name / 'trace.txt')],
+        reference = reference_root / name
+        if not (reference / 'done.txt').exists():
+            reference = args.out / 'retail' / name
+        result = subprocess.run([sys.executable, str(COMPARE), str(reference / 'trace.txt'),
+                                 str(args.out / 'candidate' / name / 'trace.txt'), '--rpy', str(replay)],
                                 capture_output=True, text=True)
         failures += result.returncode != 0
         print(f'{name:40} {result.stdout.strip()}')

@@ -2874,3 +2874,59 @@ Under the `ret 4` patch on `PlayerHandleCollisionHit` (retail 0x426CF0) both
 retail (9 minutes) and the product (11 minutes) play input-driven runs with no hits and no
 faults; before the GUI leaf fix the product faulted in stage 2 at
 `AnmRenderManagerView::ExecuteScript` with a garbage instruction pointer.
+
+## Product bridge closure and save-file parity (2026-12-22)
+
+The five functions that `ProductBridge.cpp` still hand-wrote now come from
+natural source. Four are exact, plus the callee one of them needs; the fifth
+is a near match whose logic now agrees with retail.
+
+| Retail | Function | Source | Unit |
+| --- | --- | --- | --- |
+| 0x00420000 | `MainDrawCallback` (177) | SupervisorModes.cpp | `main-draw-callback` |
+| 0x004200D0 | `MainDrawFinalCallback` (39) | SupervisorModes.cpp | `main-draw-final-callback` |
+| 0x0042BC30 | `SptTestView::~SptTestView` (405) | SptTest.cpp | `spt-test-destructor` |
+| 0x0042BE10 | `SptTestLoadCallback` (16) | SptTest.cpp | `spt-test-load-callback` |
+| 0x0042BE20 | `SptTestView::LoadScript` (261) | SptTest.cpp | `spt-test-load-script` |
+| 0x0041F670 | `EnemyLaserType1View::CheckPoint` (226) | LaserType1Clear.cpp | frontier `laser-type1-check-point` |
+
+These addresses sat in `.text` gaps missing from every ledger. The same gaps
+hold three unreferenced functions (0x0041F760, 0x0041F780 and the
+`EnemyEclResourceBaseView` scalar deleting destructor at 0x0042BDD0) and two
+SptTest delete helpers (0x0042BF80 scalar deleting destructor, 0x0042BFA0),
+still untracked.
+
+- `MainDrawCallback` calls `StageCameraStateView::ConfigureCamera` with the
+  camera in EDI. That private convention only appears when `StageDraw.cpp`
+  is in the /GL graph; without it the call goes through ECX and the whole
+  register allocation shifts.
+- `LoadScript` calls `FileSystem::OpenFile` with the path in EAX and two stack
+  arguments only when both `FileSystem.cpp` and `PbgArchive.cpp` are in the
+  graph (the same recipe as `file-system-open-file`). Its buffer is
+  `char[MAX_PATH]`; `0x100` misplaces the cookie.
+- `EnemyEclResourceBaseView` moved from Enemy.cpp into
+  `EnemyEclResource.hpp` so SptTest can create and delete it. The `volatile`
+  stores in its constructor were unnecessary: plain stores keep the standalone
+  0x0040C830 constructor exact and also reproduce the inlined copy in
+  `LoadScript`, where the two tail stores sit after the `rep stosd` setup.
+- The destructor's EH handler is bound by `linked_worker_member_eh`, now
+  generalised to an imm8 member offset (11-byte cleanup, 21-byte region) and a
+  handler immediate at prologue offset 9.
+- Retail `CheckPoint` returns 2 when `!(x-r > length) && !(w/2 < y-r) &&
+  !(x+r < 0) && !(-w/2 > y+r)` in laser-local space. The old bridge body
+  required the circle to lie fully inside the beam on Y. The natural source
+  reproduces the instruction sequence, but the relative vector and its copy
+  get swapped 12-byte stack slots. Writing the relative vector through a
+  temporary (`local = AnmFloat3View(...)`) fixes the slots but then the x87
+  code keeps sin/cos live to the end. Ten other spellings (POD vectors,
+  by-value or in-place helpers, scalar bounds, declaration order, vector
+  bounds) did not help.
+
+`scoreth10.dat` written by both executables after the same flow (start a
+Normal game, pause, return to title) differs only in `CR[0] +0x4C4`, the
+played-frame counter. After about 200 seconds of play with invincibility both
+files also record the same Minoriko spell attempt (`CR[0]`/`CR[6]` +0x74C);
+again only the frame counter differs. Each executable loads the other's file
+intact: only the session count (+0x4C0) and frame counter change. The tail's
+512 random words are not reseeded by this flow.
+`scripts/runtime/score-file.py` decodes and compares the files.

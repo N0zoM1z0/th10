@@ -1311,3 +1311,9 @@ ScriptViewerNullableDelete,0x0040A430,function
 StartupNullableDelete,0x0041FD70,function
 ResultMenuUpdateCallback,0x00422A90,function
 IPbgFile::IPbgFile,0x004356C0,function
+EnemyLaserType1View::CheckPoint,0x0041F670,function
+MainDrawCallback,0x00420000,function
+MainDrawFinalCallback,0x004200D0,function
+SptTestView::~SptTestView,0x0042BC30,function
+SptTestLoadCallback,0x0042BE10,function
+SptTestView::LoadScript,0x0042BE20,function

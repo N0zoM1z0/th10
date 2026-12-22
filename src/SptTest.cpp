@@ -1,6 +1,9 @@
 #include "Main.hpp"
 #include "SptTest.hpp"
 #include "EclVm.hpp"
+#include "EnemyEclResource.hpp"
+#include "FileSystem.hpp"
+#include <stdio.h>
 
 // 0x42C360: this is not the ScriptViewer owner at 0x40A940.
 int SptTestView::Draw()
@@ -81,9 +84,6 @@ int SptTestView::RegisterTasks()
     drawTask = task;
     return 0;
 }
-// The complete cleanup owner at 0x0042BC30 accepts the object on the stack
-// and returns with RET 4. Its natural definition remains under reconstruction.
-extern void __stdcall SptTestCleanupOwner42BC30(SptTestView *view);
 SptTestView *SptTestCreate()
 {
     SptTestView *view = new SptTestView;
@@ -91,7 +91,7 @@ SptTestView *SptTestCreate()
     {
         if (view != NULL)
         {
-            SptTestCleanupOwner42BC30(view);
+            view->~SptTestView();
             ::operator delete(view);
         }
         return NULL;
@@ -116,12 +116,101 @@ void SptTestView::ClearScriptNames()
         scriptNames = NULL;
     }
 }
-// The destructor at 0x42BC30 is not reconstructed here.
 
 #include "Enemy.hpp"
 #include "InputState.hpp"
-// The real loader callback42BE10 ignores the context; declared dependency only.
-extern int SptTestLoadCallback();
+
+// Target42BC30/405. The pinned LTCG graph passes the receiver on the stack
+// (RET4); the worker member at +0x10 is destroyed last under its EH state.
+SptTestView::~SptTestView()
+{
+    ClearScriptNames();
+    th10::ChainElem *task = updateTask;
+    th10::Chain *chain = th10::g_Chain;
+    if (task)
+    {
+        EnterCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        ++g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
+        chain->UnregisterElem(task);
+        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
+    }
+    task = drawTask;
+    chain = th10::g_Chain;
+    if (task)
+    {
+        EnterCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        ++g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
+        chain->UnregisterElem(task);
+        LeaveCriticalSection(&g_MainSupervisorView.criticalSections[SUPERVISOR_LOCK_CHAIN]);
+        --g_MainSupervisorView.criticalSectionLockCounts[SUPERVISOR_LOCK_CHAIN];
+    }
+    if (scriptData)
+    {
+        free(scriptData);
+        scriptData = NULL;
+    }
+    if (scriptDatabase)
+    {
+        delete static_cast<EnemyEclResourceBaseView *>(scriptDatabase);
+        scriptDatabase = NULL;
+    }
+    if (activeVm)
+    {
+        delete activeVm;
+        activeVm = NULL;
+    }
+    // ANM slots 7 and 6 hold the viewer's sprite resources.
+    AnmLoadedView **slot = &g_AnmRenderManagerView->loadedAnms[7];
+    if (*slot)
+    {
+        (*slot)->Release();
+        delete *slot;
+        *slot = NULL;
+    }
+    slot = &g_AnmRenderManagerView->loadedAnms[6];
+    if (*slot)
+    {
+        (*slot)->Release();
+        delete *slot;
+        *slot = NULL;
+    }
+    g_SptTestView = NULL;
+}
+static inline void SelectScriptViewerEntry(FrontEndCursorView &cursor, int value);
+
+// Target42BE20/261 (ESI receiver, /GS buffer): load the selected .ecl file
+// into a fresh script database and reset the subroutine cursor.
+int SptTestView::LoadScript()
+{
+    char path[MAX_PATH];
+    sprintf(path, "%s", scriptNames[files.current]);
+    if (activeVm)
+    {
+        delete activeVm;
+        activeVm = NULL;
+    }
+    activeVm = NULL;
+    if (scriptData)
+    {
+        free(scriptData);
+        scriptData = NULL;
+    }
+    scriptData = FileSystem::OpenFile(path, NULL, 0);
+    scriptDatabase = new EnemyEclResourceBaseView;
+    scriptDatabase->AddScriptData(scriptData);
+    entries.count = scriptDatabase->subroutineCount;
+    SelectScriptViewerEntry(entries, 0);
+    state = 1;
+    return 0;
+}
+
+// Target42BE10/16: worker entry started by Update; the context is unused.
+int SptTestLoadCallback()
+{
+    g_SptTestView->LoadScript();
+    return 0;
+}
 static inline void SelectScriptViewerEntry(FrontEndCursorView &cursor, int value)
 {
     if (cursor.count != 0)

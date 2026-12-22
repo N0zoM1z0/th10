@@ -188,10 +188,12 @@ classifies this exact SHA-256 as `th10`, `v1.00a`, `(original)`.
 Live ledger-derived counts and exact bytes are in
 [docs/PROGRESS.md](docs/PROGRESS.md):
 
-- **Exact codegen:** all `751 / 751` confirmed authored functions
-  (`276,152` bytes) pass cold VC7.1 SP1 comparison, within `1,668` canonical
-  exact units (`346,549` bytes). Another `561` reviewed functions have
-  indeterminate origin (compiler-generated versus source-written).
+- **Exact codegen:** `756 / 757` confirmed authored functions
+  (`277,050 / 277,276` bytes) pass cold VC7.1 SP1 comparison, within `1,673`
+  canonical exact units (`347,447` bytes). The open frontier is
+  `EnemyLaserType1View::CheckPoint` (`0x0041F670`), which matches instruction
+  for instruction except for two swapped stack slots. Another `561` reviewed
+  functions have indeterminate origin (compiler-generated versus source-written).
 - **Native data & position independence:** the normal link at `0x00400000`
   and the reverse-ordered link at `0x00500000` keep shared-alias storage,
   struct-interior offsets, and the verified `.reloc` pointer contracts intact
@@ -201,8 +203,8 @@ Live ledger-derived counts and exact bytes are in
   and Extra, played through every stage under Wine
   ([REPLAY_TESTING.md](docs/REPLAY_TESTING.md) ·
   [results](docs/KNOWLEDGE_BASE.md#windows-product-runtime-validation-2026-12-21)).
-  Remaining product work, such as replay saving and score-file round trips,
-  is tracked in [docs/RE_HANDOFF.md](docs/RE_HANDOFF.md).
+  Replays saved by the product play identically on retail, and
+  `scoreth10.dat` files written by either executable load in the other.
 
 Read-only preflight and CI checks:
 
@@ -246,11 +248,10 @@ Contributions and feedback are welcome:
   replays, or contribute replays that desynchronize from retail.
 - **Semantics and readable code.** Improve remaining field/helper names, types,
   and comments while keeping affected exact units and PI layout checks green.
-- **Product closure.** Bring the functions still hand-written in
-  [src/ProductBridge.cpp](src/ProductBridge.cpp) (retail `0x00420000`,
-  `0x004200D0`, `0x0042BC30`, `0x0042BE10`, and the Type1 laser point check
-  `0x0041F670`) into the ledger as exact units, and compare replay files and
-  `scoreth10.dat` written by both executables.
+- **Exact frontier.** Close the stack-slot difference in
+  `EnemyLaserType1View::CheckPoint` (`0x0041F670`, frontier
+  `laser-type1-check-point`), and track the remaining unledgered `.text`
+  gap functions listed in [docs/RE_HANDOFF.md](docs/RE_HANDOFF.md).
 
 ## Credits
 
