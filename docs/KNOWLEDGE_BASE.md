@@ -65,8 +65,7 @@ versus target size unless it says ordinary bytes or normalized instructions.
   the LTCG build from `/Gd` to `/Gz` leaves `.text` identical. A one-argument
   `__stdcall` control takes EAX when only directly referenced in the LTCG link.
   Calling it through a volatile function pointer preserves the stack argument
-  and `RET 4`. Reproduce the probe with `scripts/repo-python
-  .analysis/enemy-full-destructor/compiler-abi/run.py`.
+  and `RET 4`.
 - Formal parameter order selects private registers: `(int index,
   Controller*)` gives EAX controller/ECX index; reordering registrar formals
   closed `TransitionEffectView::Initialize @0x43C970`. Count-first argument
@@ -254,7 +253,6 @@ The initializer, manager constructor, VM removal, pool allocation, loaded
 script and ASCII initialization all pass their selected canonical cold
 comparisons. Two small graphs rooted directly at the changed member also
 retain the matrix/timer helpers and all eight screen/world VM factories.
-Reports are under `.analysis/anm-vm-start-natural/`.
 
 Earlier free-function probes bracketed the problem. An opaque initializer
 added `xor ecx,ecx` and gave 204 bytes. A visible standalone free initializer
@@ -692,9 +690,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
 
   RemoveVm remains 268 bytes in the same image and its canonical cold graph.
   Recompiling AnmManager and relinking the canonical WinMain graph preserves
-  all 1,389 caller bytes and 146 fields. Reports are `saved-next-cold-*`,
-  `remove-*-guard.*`, `remove-canonical-cold-*` and `winmain-guard-*` under
-  `.analysis/anm-manager-destructor/`.
+  all 1,389 caller bytes and 146 fields.
 - **ScriptViewerPopupOwnerView::EmitValuePopup @0x42B9C0 (167)**
   matches the complete four-input popup factory cold graph, including the
   sole g_AnmGameSpeed field at +0x75 and ESI owner/EDI position/EAX value/
@@ -714,8 +710,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   154 fields in its own 41-input cold graph, including all eight popup calls;
   the complete popup callee also passes there at 167 bytes/one field.
   Reproduce with `--unit script-viewer-emit-value-popup` and
-  `--unit item-manager-update-body`; reports are under
-  `.analysis/popup-emit-value/`.
+  `--unit item-manager-update-body`.
 - **GamePrepareAnimationSlots @0x404450 (214)** matches its unchanged source
   in the five-input `game-prepare-animation-slots` cold graph. Keep this owner
   as entry to retain its stack argument and both RET4 exits. Include the real
@@ -729,8 +724,6 @@ frontier; do not refresh a baseline merely to accept the new positions.
   1,544 bytes/114 fields; its target call at 0x4181E3 passes the stack owner.
   The starter is now separately exact at 202 bytes through its natural VM
   initializer member; see the VM initialization finding above.
-  Final reports are `first-cold-*` and `retained-caller-guard.*` under
-  `.analysis/stage-prepare/`.
 - **AnmRenderManagerView::CopyTextureRect @0x448360 (227)** matches all
   bytes and both call fields in the two-input Main.cpp/AnmManager.cpp cold
   link. Keep WinMain as the actual manager-creation entry, with its existing
@@ -751,8 +744,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
 
   The final-source cold link passes 227/227 with two fields. FlushVertexBuffer
   remains 133/133 with four fields in that image and its own canonical cold
-  replay. Final reports are `reload-textures-cold-*`, `flush-coupled-guard.json`
-  and `flush-canonical-cold-*` under `.analysis/anm-copy-texture-rect/`.
+  replay.
 - **ScriptViewerPopupOwnerView::~ScriptViewerPopupOwnerView @0x42B570 (232)**
   matches its unchanged source in the four-input popup factory cold graph with
   `/EHs`. The shared inline AnmVmView destructor and nonthrowing CRT free
@@ -771,7 +763,6 @@ frontier; do not refresh a baseline merely to accept the new positions.
   negative controls. The popup constructor remains 134/134 in the same image;
   the 18-byte release adapter passes in its own canonical graph. The 71-byte
   creation factory and initializer retain their separate nonexact status.
-  Final reports are under `.analysis/popup-owner-destructor/`.
 - **Player::Player @0x4246C0 (244)** needs the option flag clear to arise
   from member construction. Group the existing option +0x70..+0x80 storage in
   PlayerOptionState70 and let its constructor clear flag bit zero; the outer
@@ -794,8 +785,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   The final-source 14-input canonical cold link passes all 244 bytes and
   the sole g_Player field. Its actual PlayerCreate caller remains 69/69 with
   all five fields; the standalone normal-COFF option constructor remains
-  10/10. Retain `nested-state-cold-*`, `nested-state-factory-guard.*` and
-  `option-guard-*` under `.analysis/player-constructor/`.
+  10/10.
 - **PlayerShotTrackEnemy @0x428B10 (266)** matches its unchanged complete
   source in the two-input `player-shot-track-enemy` cold link. Include the real
   EnemyWrapAngle body from `EnemyEclDispatcher.cpp`; an unresolved anchor for
@@ -814,9 +804,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   under its own canonical cold entry. Keep those contexts separate.
   Reproduce with `scripts/build-match-unit.py --unit player-shot-track-enemy`
   and `scripts/compare-linked-function.py --unit player-shot-track-enemy --json`
-  through `scripts/repo-python`. Final reports are `real-wrap-cold-*`,
-  `real-wrap-helper-guard.json`, the angle-difference guard and
-  `acquire-canonical-cold-*` under `.analysis/player-shot-track/`.
+  through `scripts/repo-python`.
 - **EnemyGameStateView::StartSpell @0x409280 (2,432)** matches its complete
   linked extent with all 108 fields, including the jump-table address and its
   seven fixed stage destinations, in `enemy-start-spell`. Both panel and stage creation pass layer 15 and flag
@@ -862,16 +850,13 @@ frontier; do not refresh a baseline merely to accept the new positions.
   variants disturb the prefix or rematerialize the count base. Restoring the
   pre-statistics-change record definition reproduces both the old 1,992-byte
   regression and the 2,431-byte candidate; it is independent of this repair.
-  Useful traces and failed controls are under `.analysis/statistics-record/`.
   In the headless debugger wrapper, continue to process exit: detaching can
   shut down the display before the PE header is finalized.
 
   The final-source 39-input canonical cold link passes all 2,432 bytes and
   108 fields. Recompiling this source in the retained 46-input ECL caller graph
   also passes the complete caller (14,416 bytes/726 fields) and the same-image
-  owner (2,432 bytes/108 fields). The return is RET 0x10. Final reports are
-  `start-spell-stage-appearance-cold-*` and `start-spell-stage-appearance-caller-*`
-  under `.analysis/statistics-record/`.
+  owner (2,432 bytes/108 fields). The return is RET 0x10.
 - **ItemManagerUpdateBody @0x41AFD0 (2,320)** is exact in the registration-rooted
   `/GL` link, with 154 bound fields, 73 direct local branches and both jump
   tables at their target offsets. Expressing the distance scale as
@@ -1142,8 +1127,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   the X/Z/Y position-load schedule. Width starts at 2.0f; growth speed comes
   from request+0x2C. The seven fields cover both manager loads, the script-base
   table and both pairs of starter/interpreter calls. Independent cold replay
-  also matches the complete 309-byte extent and all seven fields. Receipts
-  are under `.analysis/laser-type1-initialize/`.
+  also matches the complete 309-byte extent and all seven fields.
 - **EnemyLaserType1View::Clear @0x41F400 (623)** matches all 29 fields
   with the public virtual member as link entry. The ECX receiver belongs
   to slot 0x0046DA24. Keep the VM position as a typed subobject and snapshot the
@@ -1399,8 +1383,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   supplies the target EBX manager, EAX index and RET 16 ABI.
   Unit `anm-copy-surface-to-backbuffer` binds the device at
   +0x16/+0x4C/+0x87/+0x128, format at +0x63/+0x82, and
-  D3DXLoadSurfaceFromSurface at +0xC4. Analysis and receipts are under
-  `.analysis/anm-copy-backbuffer/`.
+  D3DXLoadSurfaceFromSurface at +0xC4.
 - **AnmRenderManagerView::CopySurfaceToBackbuffer2 @0x448120 (325)**:
   two independent canonical cold builds match all 325 bytes and seven
   fields after the same local device snapshot before CreateRenderTarget.
@@ -1423,8 +1406,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   0x448265. The old note made the same RET-immediate mistake as the first
   variant. Unit `anm-copy-surface-to-backbuffer2` uses `BulletHorizontalWrap`
   and binds device fields at +0x18/+0x4E/+0x89/+0x127, format at
-  +0x65/+0x84, and D3DXLoadSurfaceFromSurface at +0xC6. Current receipts
-  and probes are under `.analysis/anm-copy-backbuffer2/`.
+  +0x65/+0x84, and D3DXLoadSurfaceFromSurface at +0xC6.
 - **Player::~Player @0x424ED0 (325)**: two independent canonical cold builds
   in `ScriptViewerDestructSmall` match 325 bytes and 30 fields, including
   the real VM member EH binding. Unit `player-destructor` retains the
@@ -1452,7 +1434,6 @@ frontier; do not refresh a baseline merely to accept the new positions.
   while flags remain at +0x35C. Verify the update and draw callbacks,
   factory, release adapter and ScriptViewer destructor after this header
   change. The old 333-byte observation predates the current source/context.
-  Current inputs and receipts are under `.analysis/player-destructor/`.
 - **FrontEndInsertScore @0x421FA0 (316)**. The current two-source
   `ResultMenuClose` graph supplies the real result-menu and score-entry callers
   and preserves the EDI table receiver. Its first complete build already has
@@ -1470,8 +1451,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   strict `frontend-insert-score` comparison and its independent cold replay
   match all 316 bytes and 18 fields. `result-menu-prepare-score` passes 377
   bytes and 18 fields in the same graph; `frontend-score-entry-update` passes
-  its complete 1,400-byte owner and 80 fields in `FrontEndReplay`. Receipts
-  are under `.analysis/frontend-insert-score/`.
+  its complete 1,400-byte owner and 80 fields in `FrontEndReplay`.
 
   Bind the two score reads to `g_GameScoreState` at 0x474C40 with addend 4.
   A four-byte diagnostic anchor can place an interior member at the next
@@ -1488,7 +1468,6 @@ frontier; do not refresh a baseline merely to accept the new positions.
   reproduce cold. The private receiver remains on the stack with RET 4.
   Both direct consumers pass their selected cold links: GUI Initialize at
   147 bytes/15 fields and GameManager Initialize at 1,009 bytes/102 fields.
-  Receipts are under `.analysis/gui-load-data/`.
 
   `GuiStageRouteView` names two message filenames at +0x18 and the UI ANM
   filename at +0x20. Read the ANM name directly in the preload call and use
@@ -1546,9 +1525,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   fix. Normal COFF, /Oa and /Ow controls were also unhelpful; preserve /GL.
 
   th10-decomp's score-default notes supplied the indexed-table lead; its
-  [MIT notice](licenses/th10-decomp-MIT.txt) is retained. The first complete
-  cold comparison and caller/literal checks are under
-  `.analysis/statistics-record/typed-direct-copy-*`. The final-source canonical
+  [MIT notice](licenses/th10-decomp-MIT.txt) is retained. The final-source canonical
   cold replay also passes this owner and the load/finalize/tail guards
   (1,403 bytes, 44 fields). Six selected typed-record consumers pass cold.
   StartSpell's separate 1,992/2,432-byte regression is unchanged in a cold
@@ -1586,8 +1563,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   Bounce passes 410 bytes/17 fields and the virtual update root passes
   1,001 bytes/31 fields in the same cold image. Both constructor callees
   remain complete at 202 and 219 bytes, with two fields each; their origin
-  classifications are unchanged. Reproduce with `--unit enemy-laser-spawn`;
-  reports are under `.analysis/laser-factory/`.
+  classifications are unchanged. Reproduce with `--unit enemy-laser-spawn`.
 - **CreateFpsCounter @0x413350 (151)**: exact 151/151 in the real WinMain
   `/GL /GS` graph. The factory allocates/publishes the shared 0x8c FPS/replay
   timing owner, initializes a 0x24 ChainElem, assigns its draw callback,
@@ -1613,8 +1589,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   as `game-statistics-create` from this same complete cold proof; no
   executable input changed between constructor and factory acceptance.
   OpenFile360, loader423, finalizer564, tail142 and record274 also pass in
-  the same image. Reproduce with `--unit game-statistics-constructor`;
-  reports are under `.analysis/statistics-constructor/`.
+  the same image. Reproduce with `--unit game-statistics-constructor`.
 - **ScriptViewerPopupOwnerView::Initialize @0x42B4D0 (145)** matches all
   11 fields in its four-input popup factory cold graph with EAX owner/RET.
   Store the resource in `loadedDigitAnm` first; reload it after both task
@@ -1631,8 +1606,7 @@ frontier; do not refresh a baseline merely to accept the new positions.
   guard and is accepted as `script-viewer-popup-create` from that same
   complete cold proof, with no executable input changes. Constructor134, destructor232, update134,
   draw540, insertion167, update adapter7, Chain allocator74 and the concrete
-  VM initializer273 all pass in the same cold image. Reports are under
-  `.analysis/popup-initialize/`; reproduce the graph with
+  VM initializer273 all pass in the same cold image. Reproduce the graph with
   `--unit script-viewer-popup-initialize`.
 - **th10::Chain::AllocElem @0x449ED0 (74)**: exact. Keeping the
   `ChainElem` self-link publication before both volatile next/prev pointer
@@ -1882,7 +1856,6 @@ restored the EDI receiver at both calls and the full update comparison.
   two zero return words; after the argument loop, capturing `caller` once
   gives EDX for the return-frame caller and EBX for the push size.
   Successful lookup restores the active context through the caller's host.
-  The cold exact report is `.analysis/ecl-start-subroutine/cold-exact-compare.json`.
 
   The exact loop requires no `volatile` inside the loop body or latch:
   use a signed `int metadataOffset`, write the `for`-header step in the
@@ -2412,8 +2385,7 @@ restored the EDI receiver at both calls and the full update comparison.
   the same cold image: stage419, practice689, replay825, score entry826 and
   replay save955. Declare the table's eight local DIR32 fields directly;
   they already provide data coverage and must not overlap data_spans.
-  Reproduce with `--unit frontend-draw-dispatch`; reports are under
-  `.analysis/frontend-draw-dispatch/`.
+  Reproduce with `--unit frontend-draw-dispatch`.
 - **FrontEndControllerView::AssignKeyConfigBinding @0x430250 (200)**
   matches unchanged source in the 21-input FrontEndUpdateCallback cold graph.
   All three fields bind: RefreshKeyConfigDisplay, g_MainSoundOwner and
@@ -2427,8 +2399,7 @@ restored the EDI receiver at both calls and the full update comparison.
   direct tail jump or absolute address reference. This corrects the older
   inventory's two-call description. The complete caller remains 880 bytes/
   67 fields in the same cold image; display refresh remains 2,452 bytes and
-  sound queue 123. Reproduce with `--unit frontend-assign-keyconfig-binding`;
-  reports are under `.analysis/frontend-assign-key/`.
+  sound queue 123. Reproduce with `--unit frontend-assign-keyconfig-binding`.
 - `FrontEndControllerView::UpdateKeyConfig` at 0x0042F540 receives the
   controller in EBX. Its five phases share the function's final return,
   leaving the ESI save after the phase bound check. The nine live mapping
@@ -2510,8 +2481,7 @@ restored the EDI receiver at both calls and the full update comparison.
   fields are fixed: the table address and five destinations. The pressed
   input reference binds `g_FrontEndInput` at 0x474E30 plus six. The real
   `frontend-update-dispatcher` also passes its complete 1,128-byte owner and
-  99 fields in the same cold link. Receipts are under
-  `.analysis/frontend-main-menu/`.
+  99 fields in the same cold link.
 - `FrontEndUpdateMainMenuReturn` at 0x0042D420 occupies 1,280 bytes.
   Its five phase destinations and both eight-entry item tables account
   for 21 table words. Use the upper-only cursor clamp for the fixed
@@ -2608,8 +2578,6 @@ restored the EDI receiver at both calls and the full update comparison.
   consumers pass cold: viewport selector 60/1, ANM layers 3/15/16/19 at
   115/12, 72/7, 72/7 and 72/7, and main Render 425/34 (bytes/fields).
   The selected replay covers three links and 1,103 complete-owner bytes.
-  Receipts and the preceding candidate's trace are under
-  `.analysis/main-configure-camera/`.
 - Camera: selector 0x405300 (ESI supervisor, EBX index). 0x421480 screen camera: unsigned dims, eyeZ = h/2/tan(pi/20), FOV pi/10, near 1/far 10000, up (0,-1,0). Stage camera 0x4215A0 has an EDI receiver, near/far 30/1800 and a rocking Float3 at camera+0x3C.
 - Stage: alpha is a byte at stage+0x1EEB. Fog start/end are raw DWORD captures. VM positionOffset is at +0x340/344/348. StageFogView is 28 bytes with packed color at +0x18. The bounds callee takes ECX object, EDX position, EAX camera, stack distSq, RET4. StageDrawInstances is stack stage/layer, RET8. 0x452182/0x452188 are IAT thunks for D3DXMatrixTranslation/D3DXVec3ProjectArray.
 - `GameEnterMenuState` 404530: transition priority15/kind2/30 frames; transitionTimer 2A1C=30; flags 2A18 |= 2.
@@ -2700,8 +2668,7 @@ restored the EDI receiver at both calls and the full update comparison.
   single guard were byte neutral. A one-bit flip assignment expanded to a
   five-instruction update. The baseline allocation trace used th10-decomp's
   read-only hook recipe with the TH10 environment; the
-  [MIT notice](licenses/th10-decomp-MIT.txt) is retained. Comparisons and
-  useful trace records are under `.analysis/anm-set-execute-script-idx/`.
+  [MIT notice](licenses/th10-decomp-MIT.txt) is retained.
 
 - **`AsciiManagerView::~AsciiManagerView` at `0x00401260`** removes three
   callbacks under supervisor critical section 0, releases animation banks

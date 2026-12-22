@@ -101,8 +101,7 @@ The two-input `/GL` recipe `ecl-vm-start-subroutine` (`src/EclVm.cpp` +
 all four `REL32` call fields (`ReadIntValue`, `ReadFloatValue`, `__ftol2`,
 `FindSubroutine`) with zero differences; sibling exact units in the same
 image (`ecl-vm-host-run` 146/146, `ecl-vm-spawn-thread` 142/142, and
-`enemy-full-object-destructor` 386/386) remain exact. The cold exact report
-is `.analysis/ecl-start-subroutine/cold-exact-compare.json`.
+`enemy-full-object-destructor` 386/386) remain exact.
 
 Reproduce the cold comparison with:
 
